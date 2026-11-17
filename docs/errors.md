@@ -147,31 +147,53 @@ Captured in test on 2026-11-09 (API 0.31).
 | --- | --- |
 | `status()`, `find()`, `charges()`, `forExternalId()` | Yes — reads |
 | `POST payments/link` | **No** — no idempotency; a retry can create a second live link |
-| `refund()`, `cancel()` | Yes, with the *same* `modificationReference` |
+| `refund()` | **Not proven.** Per the spec, only with the *same* `idempotencyKey`; without one, every call is a new refund |
+| `cancel()` | Yes, with the *same* `modificationReference` |
 | `subscriptions()->charge()` | **No** — the idempotency key is not proven (see below) |
 | `create()` a subscription | **No** |
 
-API 0.31 documents an `Idempotency-Key` header. **Do not rely on it.** In
-test on 2026-11-09 a repeated key created a second row, moved
+`subscriptions()->charge()` and `payments()->refund()` take an optional
+`idempotencyKey:` and send it as the `Idempotency-Key` header. The SDK never
+sends the header by itself. It refuses a key that is empty, holds a space or a
+control character, or is longer than 128 characters (the spec's limit). It
+refuses before it sends anything.
+
+```php
+Plorea::subscriptions()->charge($id, amount: Amount::nok(4900), idempotencyKey: "{$id}:2026-11");
+Plorea::payments()->refund($reference, "{$reference}-refund-1", idempotencyKey: "{$reference}-refund-1");
+```
+
+Use one key per operation you intend. For the period's own charge that can be
+`"{$subscriptionId}:{$periodStart}"`. A second, separate charge in the same
+period (an extra seat) needs its own key, or the intended behaviour returns the
+first charge's answer for it. Store the key with the operation, and keep it for
+every retry of that operation.
+
+**Do not rely on the key yet.** The OpenAPI spec (0.36.0 and later) and Plorea
+(e-mail of 2026-12-01) describe this behaviour:
+
+- **Charge.** A repeat with the same key and amount returns the first answer
+  with `replayed: true` and charges nothing. The same key with another amount
+  or currency gives `409` "Idempotency-Key reused with different parameters".
+  A repeat while the first call still runs gives `409` "A charge with this
+  Idempotency-Key is still in flight". Both `409`s carry `chargeId`, and
+  neither charges.
+- **The amount is part of the key** (stated by Plorea, 2026-11-17). A retry
+  must send the same amount.
+- **Refund.** The key is scoped to the payment refunded. Without a key, every
+  call is a new refund, so a double click refunds twice.
+- A key is namespaced per tenant.
+
+In test on 2026-11-09 a repeated key created a second row, moved
 `nextChargeAt`, and a reused key with a different amount was booked as
-authorised. The SDK does not send the header by itself.
+authorised. **Nobody has captured the described behaviour since.** Until a
+capture exists, treat the key as if it did nothing:
 
-`subscriptions()->charge()` takes an optional `idempotencyKey:` and sends it
-as the header. Use one key per charge you intend to make. For the period's
-own charge that can be `"{$subscriptionId}:{$periodStart}"`. A second,
-separate charge in the same period (an extra seat) needs its own key, or the
-intended behaviour returns the first charge's answer for it.
-
-Plorea described the intended behaviour by e-mail on 2026-12-01: the same key
-and amount return the first answer; another amount, or a charge in flight,
-gives `409`. **Nobody has captured that.** Until a capture exists, treat the
-key as if it did nothing:
-
-- Keep `PLOREA_RETRY_TIMES` at 0 or 1 for the client that sends a charge. A
-  value of 2 or more sends a keyed charge again after a timeout or a 5xx,
-  before your code can look.
-- After a timeout, read `charges()` before you send again, with or without a
-  key.
+- Keep `PLOREA_RETRY_TIMES` at 0 or 1 for the client that sends a charge or a
+  refund. A value of 2 or more sends a keyed request again after a timeout or
+  a 5xx, before your code can look.
+- After a timeout, read `charges()` (or `status()` for a refund) before you
+  send again, with or without a key.
 
 A transport error redacts the key from the wrapped request, like the API key.
 Laravel's own `RequestSending` event still carries both headers.
