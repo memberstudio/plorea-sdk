@@ -14,6 +14,7 @@ use MemberFlow\Plorea\Exceptions\PloreaException;
 use MemberFlow\Plorea\Facades\Plorea;
 use MemberFlow\Plorea\Pending\PendingPaymentLink;
 use MemberFlow\Plorea\Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class FirstOrCreatePaymentLinkTest extends TestCase
 {
@@ -66,15 +67,24 @@ class FirstOrCreatePaymentLinkTest extends TestCase
             'payments.plorea.no/payments/link' => Http::response(['paymentLinkId' => 'pl_new', 'paymentLinkUrl' => 'https://pay.plorea.no/pl_new', 'reference' => 'INV-1', 'status' => 'created']),
         ]);
 
-        $link = $this->pending()->firstOrCreate();
+        $link = $this->pending()->shopperReference('customer-17')->firstOrCreate();
 
         $this->assertSame('pl_new', $link->id);
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
-            && ($request->data()['reference'] ?? null) === 'INV-1');
+            && ($request->data()['reference'] ?? null) === 'INV-1'
+            && ($request->data()['shopperReference'] ?? null) === 'customer-17');
     }
 
-    public function test_it_reuses_an_open_link_with_the_same_amount(): void
+    /** @return iterable<string, array{?string}> */
+    public static function shoppers(): iterable
+    {
+        yield 'no shopper' => [null];
+        yield 'shopper supplied only for creation' => ['customer-17'];
+    }
+
+    #[DataProvider('shoppers')]
+    public function test_it_reuses_an_open_link_with_the_same_amount(?string $shopper): void
     {
         Http::fake([
             'payments.plorea.no/payments/status/INV-1?*' => Http::response($this->statusResponse()),
@@ -82,12 +92,17 @@ class FirstOrCreatePaymentLinkTest extends TestCase
             'payments.plorea.no/payments/status/INV-1-1?*' => Http::response(['error' => 'Payment not found'], 404),
         ]);
 
-        $link = $this->pending()->firstOrCreate();
+        $pending = $this->pending();
+        if ($shopper !== null) {
+            $pending->shopperReference($shopper);
+        }
+
+        $link = $pending->firstOrCreate();
 
         $this->assertSame('pl_existing', $link->id);
         $this->assertSame('https://pay.plorea.no/pl_existing', $link->url);
 
-        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST');
+        Http::assertNotSent(fn (Request $request): bool => $request->method() !== 'GET');
     }
 
     public function test_it_reuses_an_open_link_when_the_expiry_lookup_is_unavailable(): void
@@ -154,9 +169,12 @@ class FirstOrCreatePaymentLinkTest extends TestCase
             'payments.plorea.no/payments/link' => Http::response(['paymentLinkId' => 'pl_new', 'paymentLinkUrl' => 'https://pay.plorea.no/pl_new', 'reference' => 'INV-1-1', 'status' => 'created']),
         ]);
 
-        $link = $this->pending()->firstOrCreate();
+        $link = $this->pending()->shopperReference('customer-17')->firstOrCreate();
 
         $this->assertSame('INV-1-1', $link->reference);
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && ($request->data()['reference'] ?? null) === 'INV-1-1'
+            && ($request->data()['shopperReference'] ?? null) === 'customer-17');
     }
 
     public function test_it_suffixes_the_reference_when_the_expiry_date_has_passed(): void
@@ -251,7 +269,7 @@ class FirstOrCreatePaymentLinkTest extends TestCase
         ]);
 
         try {
-            $this->pending()->firstOrCreate();
+            $this->pending()->shopperReference('customer-17')->firstOrCreate();
             $this->fail('Expected PaymentAlreadyPaidException.');
         } catch (PaymentAlreadyPaidException $e) {
             $this->assertSame('INV-1-1', $e->status->reference);

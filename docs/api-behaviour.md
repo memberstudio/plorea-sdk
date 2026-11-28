@@ -494,10 +494,16 @@ amount was booked as `authorised`. The SDK does not send the header. See
 
 ### ✅ A stored-card payment link has no working session — 2026-11-09 (test)
 
-A payment link created with a `shopperReference` is accepted. Its
-`payments/session` then fails with Adyen error `702`
-(`storedPaymentMethodMode` unknown). A plain link's session works. The SDK
-does not expose `shopperReference` on links. Reported to Plorea.
+A payment link created with a `shopperReference` was accepted. Its
+`payments/session` then failed with Adyen error `702`
+(`storedPaymentMethodMode` unknown). A plain link's session worked.
+
+**Superseded by provider confirmation, 2026-11-10:** Plorea confirmed the
+session fix and live saved-card checkout without re-entering card details.
+Use the same shopper reference; customer confirmation and possible 3DS still
+apply. The SDK now exposes `shopperReference()` on payment links. This change
+has payload tests, not an independently repeated hosted checkout. See
+[stored-card payment links](payments.md#offer-the-customers-stored-card).
 
 ### ✅ Transactions: `GET transactions` — 2026-11-09 (test)
 
