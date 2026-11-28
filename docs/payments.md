@@ -37,6 +37,41 @@ number.
 **Store `expiresAt`.** It is the only reliable expiry signal — see
 [Status](#status) below.
 
+### Offer the customer's stored card
+
+Set `shopperReference()` to the **same reference used for card setup**:
+
+```php
+$link = Plorea::payments()
+    ->link('EXTRA-1', 'Extra usage', Amount::nok(85000), 'https://app.example/paid')
+    ->shopperReference('customer-17')
+    ->merchant(orgNr: '999999999')
+    ->create();
+```
+
+**Provider-confirmed live on 2026-11-10:** the same shopper reference lets
+the customer pay with their saved card without entering its details again.
+OpenAPI 0.83.0 also permits a card saved for a subscription. The customer
+confirms payment, and the bank may still require 3D Secure. This is not an
+unattended charge. The SDK tests check request payloads, not a hosted payment.
+The merchant must have active card methods.
+
+The field is omitted unless set. It is separate from `doneId()` and
+`payerEmail()`; neither identifies the stored card. Choose the shopper on your
+server from the intended payer's record, not from untrusted checkout input.
+
+`firstOrCreate()` sends it only when creating a link, including a suffixed
+replacement. Reusing a link does **not** add or change its shopper. The
+documented status and pay-page responses do not expose `shopperReference`, so
+the SDK cannot verify an existing link's customer. Keep each reference and its
+suffix chain bound to one invoice/order and one payer in your app. Do not
+create another payable link just to add a shopper to an existing one.
+
+This identifies the shopper, not a particular card. Keep normal checkout
+authorization and payment reconciliation; a return-page visit is not proof
+of payment. It does not replace subscription billing or settle an old debt
+at the provider merely by creating the link.
+
 ### The merchant is required
 
 ```php

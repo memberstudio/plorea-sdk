@@ -25,6 +25,8 @@ class PendingPaymentLink
 
     protected ?string $doneId = null;
 
+    protected ?string $shopperReference = null;
+
     protected ?string $payerEmail = null;
 
     protected ?string $invoiceUrl = null;
@@ -90,6 +92,17 @@ class PendingPaymentLink
     public function doneId(string $doneId): static
     {
         $this->doneId = $doneId;
+
+        return $this;
+    }
+
+    /**
+     * The reference used when storing this customer's card. The customer
+     * confirms the payment on the hosted page; 3D Secure may still apply.
+     */
+    public function shopperReference(string $shopperReference): static
+    {
+        $this->shopperReference = $shopperReference;
 
         return $this;
     }
@@ -207,6 +220,11 @@ class PendingPaymentLink
      * owned by this method; avoid a reference scheme where "{reference}-1"
      * is itself a real, distinct invoice.
      *
+     * shopperReference applies only when creating a new link. Reuse does
+     * not update it, and the documented read responses do not expose it.
+     * Keep each reference and its suffixes bound to one customer in your app;
+     * this method cannot verify or change an existing link's card identity.
+     *
      * @throws PaymentAlreadyPaidException When the payment has already completed.
      */
     public function firstOrCreate(int $maxAttempts = 10): PaymentLinkCreated
@@ -320,6 +338,7 @@ class PendingPaymentLink
             'platform' => $this->platform,
             'tenantId' => $this->tenantId,
             'doneId' => $this->doneId,
+            'shopperReference' => $this->shopperReference,
             'orderId' => $this->orderId,
             'reference' => $this->reference,
             'product' => $this->product,

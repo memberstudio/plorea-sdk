@@ -74,6 +74,40 @@ class PaymentResourceTest extends TestCase
         });
     }
 
+    public function test_it_creates_a_payment_link_for_a_stored_card_shopper(): void
+    {
+        Http::fake([
+            'payments.plorea.no/payments/link' => Http::response([
+                'paymentLinkId' => 'pl_extra',
+                'paymentLinkUrl' => 'https://pay.plorea.no/pl_extra',
+                'reference' => 'EXTRA-1',
+            ]),
+        ]);
+
+        $link = Plorea::payments()
+            ->link('EXTRA-1', 'Extra usage', Amount::nok(85000), 'https://app.example/paid')
+            ->doneId('done-user-42')
+            ->shopperReference('stored-card-customer-17')
+            ->merchant(orgNr: '999999999')
+            ->create();
+
+        $this->assertSame('pl_extra', $link->id);
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && $request->url() === 'https://payments.plorea.no/payments/link'
+            && $request->data() === [
+                'platform' => 'memberflow',
+                'tenantId' => 'test-tenant',
+                'doneId' => 'done-user-42',
+                'shopperReference' => 'stored-card-customer-17',
+                'reference' => 'EXTRA-1',
+                'product' => 'Extra usage',
+                'amount' => 85000,
+                'currency' => 'NOK',
+                'returnUrl' => 'https://app.example/paid',
+                'merchantOrgNr' => '999999999',
+            ]);
+    }
+
     public function test_it_refuses_to_create_a_payment_link_without_a_merchant_org_nr(): void
     {
         Http::fake();

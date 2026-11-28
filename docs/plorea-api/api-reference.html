@@ -105,6 +105,7 @@
             <tr><td><code>merchantCountry</code><span class="opt">optional</span></td><td class="type">string</td><td>Country of the invoice issuer.</td></tr>
             <tr><td><code>orderId</code><span class="opt">optional</span></td><td class="type">string</td><td>Your order ID. Echoed as <code>orderId</code> on status and webhooks.</td></tr>
             <tr><td><code>doneId</code><span class="opt">optional</span></td><td class="type">string</td><td>The universal Done user identifier for the payer, when you have one.</td></tr>
+            <tr><td><code>shopperReference</code><span class="opt">optional</span></td><td class="type">string</td><td>The same reference used for the payer's stored card. Offers the card without re-entry; customer confirmation and possible 3DS still apply. <span class="badge stated">Provider-confirmed live 2026-11-10</span> See <a href="payment-links.html#stored-card">Stored-card links</a>.</td></tr>
             <tr><td><code>email</code><span class="opt">optional</span></td><td class="type">string</td><td>Payer email. Shown as <code>email</code> on the pay page.</td></tr>
             <tr><td><code>invoice_url</code><span class="opt">optional</span></td><td class="type">string</td><td>Link to the invoice. Note the snake_case name.</td></tr>
             <tr><td><code>enableSplits</code><span class="opt">optional</span></td><td class="type">boolean</td><td>Turns on settlement splits. Echoed as <code>splitsEnabled</code>.</td></tr>

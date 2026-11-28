@@ -134,6 +134,7 @@ Use `status()` to poll. `200`/`201` may represent partial success, not approved 
 | `platform(string $platform)` | |
 | `orderId(string $orderId)` | |
 | `doneId(string $doneId)` | |
+| `shopperReference(string $shopperReference)` | Optional stored-card shopper for customer-confirmed payment; sent only on creation, not changed or verified on reuse |
 | `payerEmail(string $email)` | |
 | `invoiceUrl(string $url)` | |
 | `merchant(string $orgNr, ?string $name = null, ?string $email = null, ?string $phone = null, ?string $country = null)` | **Required** — the invoice issuer's org number |

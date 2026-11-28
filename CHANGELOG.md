@@ -6,6 +6,10 @@ All notable changes to `memberflow/plorea` will be documented in this file.
 
 ### Added
 
+- Optional `shopperReference()` on payment links, omitted unless set. Reusing
+  a link with `firstOrCreate()` does not change or verify its shopper; keep
+  each reference bound to one payer. Plorea confirmed live saved-card reuse
+  on 2026-11-10; customer confirmation and possible 3DS still apply.
 - API 0.31: `Plorea::transactions()` with `list()` and `all()` (cursor
   paging, `limit` 1–1000), returning `Transaction` and `TransactionPage`.
 - `PaymentStatus::$refusalReason`, `$refundable` (the new `Refundability`),
@@ -40,8 +44,9 @@ All notable changes to `memberflow/plorea` will be documented in this file.
   it.
 - `trialDays`, `billingAnchor` and `proration` were ignored in test. The SDK
   does not send them.
-- A payment link with a `shopperReference` gets Adyen error `702` on its
-  session.
+- A payment link with a `shopperReference` got Adyen error `702` on its
+  session in the 2026-11-09 test. Plorea confirmed the fix and live saved-card
+  checkout on 2026-11-10; not independently retested by this SDK change.
 - Transaction rows for subscription charges appear (the spec says they do
   not), and their status can be stale.
 - A live subscription for a merchant without a store was never charged.

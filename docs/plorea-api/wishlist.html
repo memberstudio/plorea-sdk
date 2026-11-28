@@ -54,7 +54,7 @@
             <tr><td>22</td><td><a href="#paid-link-second-payment-and-refund-target">Second payment on a paid link and the refund target</a></td><td>Payments</td><td>High</td><td><span class="badge proposal">Proposal</span></td></tr>
             <tr><td>23</td><td><a href="#external-id-filter-with-tenant-id">externalId filter with tenantId</a></td><td>Subscriptions</td><td>High</td><td><span class="badge proposal">Reported 2026-10-20</span></td></tr>
             <tr><td>24</td><td><a href="#move-the-billing-day-and-restart-billing">Move the billing day and restart billing</a></td><td>Subscriptions</td><td>High</td><td><span class="badge proposal">Proposal</span></td></tr>
-            <tr><td>25</td><td><a href="#shopper-reference-on-payment-links">shopperReference on payment links</a></td><td>Payments</td><td>Medium</td><td><span class="badge proposal">Reported 2026-11-09</span></td></tr>
+            <tr><td>25</td><td><a href="#shopper-reference-on-payment-links">shopperReference on payment links</a></td><td>Payments</td><td>Medium</td><td><span class="badge stated">Provider-confirmed live 2026-11-10</span></td></tr>
             <tr><td>26</td><td><a href="#fresh-transaction-rows">Fresh transaction rows</a></td><td>Payments</td><td>Medium</td><td><span class="badge proposal">Reported 2026-11-09</span></td></tr>
           </tbody>
         </table>
@@ -318,9 +318,9 @@ Idempotent-Replayed: true</code></pre>
       <p><strong>Proposal.</strong> Accept <code>nextChargeAt</code> on <code>PATCH</code> as the new billing anchor on <code>active</code> subscriptions. Allow <code>payment_failed</code> → <code>active</code> with a <code>nextChargeAt</code>, without an immediate charge.</p>
 
       <h3 id="shopper-reference-on-payment-links">25. <code>shopperReference</code> on payment links</h3>
-      <p><span class="badge verified">Verified 2026-11-09 (test)</span> A payment link created with a <code>shopperReference</code> is accepted. Its checkout session fails with Adyen error <code>702</code>: <code>storedPaymentMethodMode</code> is unknown. A plain link's session works.</p>
-      <p><strong>Impact.</strong> A link cannot store the card for later charges. Integrators need a separate card setup.</p>
-      <p><strong>Proposal.</strong> Send a valid <code>storedPaymentMethodMode</code> to Adyen when a link has a <code>shopperReference</code>, or refuse such a link with <code>400</code>.</p>
+      <p><span class="badge verified">Historical test, 2026-11-09</span> A link with a <code>shopperReference</code> was accepted, but its checkout session failed with Adyen error <code>702</code> (<code>storedPaymentMethodMode</code> unknown).</p>
+      <p><span class="badge stated">Provider-confirmed live 2026-11-10</span> Plorea confirmed the fix and saved-card reuse without re-entry. Use the same shopper reference, including for a subscription card. The customer confirms and may still need 3DS. This is provider confirmation, not an independently repeated checkout test.</p>
+      <p><strong>SDK support:</strong> optional <code>shopperReference()</code> is available on the payment-link builder. See <a href="payment-links.html#stored-card">Stored-card links</a>; existing-link reuse does not change or verify its shopper.</p>
 
       <h3 id="fresh-transaction-rows">26. Fresh transaction rows</h3>
       <p><span class="badge verified">Verified 2026-11-09 (test)</span> On <code>GET /transactions</code>, a subscription charge row read <code>created</code>, with no <code>pspReference</code>, while the status endpoint read <code>authorised</code>. The spec says subscription charges are not in the list at all.</p>

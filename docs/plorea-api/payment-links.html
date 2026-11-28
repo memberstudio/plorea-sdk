@@ -28,6 +28,19 @@
         <li><strong>Recurring billing.</strong> Do not use payment links. Store a card and create a <a href="subscriptions.html">subscription</a>.</li>
       </ul>
 
+      <h2 id="stored-card">Offer a stored card</h2>
+      <p>Send <code>shopperReference</code> on <code>POST /payments/link</code>, using the same reference as the customer's card setup. The customer can use the saved card without entering its details again, confirms payment and may still need 3D Secure. <span class="badge stated">Provider-confirmed live 2026-11-10</span> OpenAPI 0.83.0 permits cards saved for subscriptions. The merchant must have active card methods. This is not an unattended charge; SDK tests check payloads, not a hosted payment.</p>
+      <pre data-title="PHP SDK"><code class="lang-php">$link = Plorea::payments()
+    -&gt;link(
+        'extra-1001', 'Extra usage', Amount::nok(85000),
+        'https://app.example.com/paid',
+    )
+    -&gt;shopperReference('acme-member-001')
+    -&gt;merchant(orgNr: '999999999')
+    -&gt;create();</code></pre>
+      <p>Choose the shopper from the payer's server-side record, not checkout input. The field is omitted unless set. <code>firstOrCreate()</code> sends it only on new links, including suffixed replacements. Reuse does not update the shopper, and the documented read responses do not expose it. Bind each reference and its suffixes to one invoice/order and one payer in your app. Do not create another payable link just to add a shopper.</p>
+      <p>The reference identifies the shopper, not a particular card. Keep checkout authorization and payment reconciliation. Creating a link does not replace subscription billing or settle an old debt at the provider.</p>
+
       <h2>The workflow</h2>
       <figure class="diagram">
         <pre class="mermaid">
@@ -73,6 +86,7 @@ flowchart TD
             <tr><td><code>email</code><span class="opt">optional</span></td><td><span class="type">string</span></td><td>The payer's email. Adyen can send a payment confirmation to it.</td></tr>
             <tr><td><code>orderId</code><span class="opt">optional</span></td><td><span class="type">string</span></td><td>Your own order id. Use it to group several payment attempts (several references) for one order. Echoed on the status body.</td></tr>
             <tr><td><code>doneId</code><span class="opt">optional</span></td><td><span class="type">string</span></td><td>The payer's universal Done user id, when you have one.</td></tr>
+            <tr><td><code>shopperReference</code><span class="opt">optional</span></td><td><span class="type">string</span></td><td>The payer's card-setup reference. Offers the <a href="#stored-card">stored card</a> for customer confirmation. <span class="badge stated">OpenAPI 0.83.0</span></td></tr>
             <tr><td><code>invoice_url</code><span class="opt">optional</span></td><td><span class="type">string</span></td><td>A link to the invoice PDF. The pay page shows it. Note the snake_case name.</td></tr>
             <tr><td><code>enableSplits</code><span class="opt">optional</span></td><td><span class="type">boolean</span></td><td>Route the amount straight to the merchant's store through Adyen splits. The response echoes the result as <code>splitsEnabled</code>.</td></tr>
             <tr><td><code>store</code><span class="opt">deprecated</span></td><td><span class="type">string</span></td><td>An explicit Adyen store. Do not send it. Plorea resolves the store from <code>merchantOrgNr</code>. <span class="badge stated">Stated by Plorea</span></td></tr>
