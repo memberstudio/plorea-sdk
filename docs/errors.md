@@ -148,13 +148,21 @@ Captured in test on 2026-11-09 (API 0.31).
 | `status()`, `find()`, `charges()`, `forExternalId()` | Yes — reads |
 | `POST payments/link` | **No** — no idempotency; a retry can create a second live link |
 | `refund()`, `cancel()` | Yes, with the *same* `modificationReference` |
-| `subscriptions()->charge()` | **No** — no idempotency key exists |
+| `subscriptions()->charge()` | **No** — the idempotency key is not proven (see below) |
 | `create()` a subscription | **No** |
 
 API 0.31 documents an `Idempotency-Key` header. **Do not rely on it.** In
 test on 2026-11-09 a repeated key created a second row, moved
 `nextChargeAt`, and a reused key with a different amount was booked as
-authorised. The SDK does not send the header.
+authorised. The SDK does not send the header by itself.
+
+`subscriptions()->charge()` takes an optional `idempotencyKey:` and sends it
+as the header: one key per billing period, for example
+`"{$subscriptionId}:{$periodStart}"`. Plorea described the intended behaviour
+by e-mail on 2026-12-01: the same key and amount return the first answer;
+another amount, or a charge in flight, gives `409`. **Nobody has captured
+that.** Until a capture exists the key is extra protection only. After a
+timeout, read `charges()` before you send again, with or without a key.
 
 For payment links, use `firstOrCreate()` rather than retrying. For anything
 else non-idempotent, fail and reconcile by reading state back.

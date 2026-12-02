@@ -489,8 +489,10 @@ Fixtures: `payment-status-partially-refunded.json`,
 
 API 0.31 documents an `Idempotency-Key` header. In test, a repeated key
 created a second row and moved `nextChargeAt`. A reused key with a different
-amount was booked as `authorised`. The SDK does not send the header. See
-[errors.md](errors.md#retries-and-idempotency). Reported to Plorea.
+amount was booked as `authorised`. The SDK does not send the header by
+itself; `subscriptions()->charge(idempotencyKey: …)` sends it on request. See
+[errors.md](errors.md#retries-and-idempotency). Reported to Plorea. Plorea
+described a working key by e-mail on 2026-12-01; not captured again since.
 
 ### ✅ A stored-card payment link has no working session — 2026-11-09 (test)
 

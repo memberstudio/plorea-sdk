@@ -6,16 +6,21 @@ namespace MemberFlow\Plorea\Tests\Feature;
 
 use DateTimeImmutable;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
 use MemberFlow\Plorea\Data\Amount;
 use MemberFlow\Plorea\Data\BillingInterval;
 use MemberFlow\Plorea\Data\Subscription;
+use MemberFlow\Plorea\Events\RequestSent;
+use MemberFlow\Plorea\Events\ResponseReceived;
 use MemberFlow\Plorea\Exceptions\ChargeFailedException;
 use MemberFlow\Plorea\Exceptions\NextChargeInPaidPeriodException;
 use MemberFlow\Plorea\Exceptions\PloreaException;
 use MemberFlow\Plorea\Exceptions\RequestException;
 use MemberFlow\Plorea\Facades\Plorea;
 use MemberFlow\Plorea\Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class SubscriptionResourceTest extends TestCase
 {
@@ -401,6 +406,75 @@ class SubscriptionResourceTest extends TestCase
         $this->assertSame('2026-10-01', $charge->nextChargeAt?->toDateString());
 
         Http::assertSent(fn (Request $request): bool => $request->data() === ['reason' => 'extra_seat', 'platform' => 'memberflow']);
+    }
+
+    public function test_a_manual_charge_sends_no_idempotency_key_unless_asked(): void
+    {
+        Http::fake(['*' => Http::response(['chargeId' => 'chg_1'], 201)]);
+
+        Plorea::subscriptions()->charge('sub_1', reason: 'extra_seat');
+
+        Http::assertSent(fn (Request $request): bool => ! $request->hasHeader('Idempotency-Key')
+            && ! array_key_exists('allowEarlyCharge', $request->data()));
+    }
+
+    public function test_a_manual_charge_sends_the_idempotency_key_as_a_header(): void
+    {
+        Http::fake(['*' => Http::response(['chargeId' => 'chg_1'], 201)]);
+
+        Plorea::subscriptions()->charge('sub_1', Amount::nok(19900), idempotencyKey: 'sub_1:2026-12-01');
+
+        Http::assertSent(fn (Request $request): bool => $request->header('Idempotency-Key') === ['sub_1:2026-12-01']
+            && $request->hasHeader('Authorization')
+            && $request->hasHeader('X-Environment')
+            && $request->data() === ['amount' => ['value' => 19900, 'currency' => 'NOK'], 'platform' => 'memberflow']);
+    }
+
+    public function test_a_manual_charge_sends_allow_early_charge_in_the_body(): void
+    {
+        Http::fake(['*' => Http::response(['chargeId' => 'chg_1'], 201)]);
+
+        Plorea::subscriptions()->charge('sub_1', allowEarlyCharge: true);
+
+        Http::assertSent(fn (Request $request): bool => $request->data() === ['allowEarlyCharge' => true, 'platform' => 'memberflow']);
+    }
+
+    #[DataProvider('invalidIdempotencyKeys')]
+    public function test_a_manual_charge_refuses_an_unusable_idempotency_key(string $key): void
+    {
+        Http::fake();
+
+        try {
+            Plorea::subscriptions()->charge('sub_1', idempotencyKey: $key);
+            $this->fail('The key was accepted.');
+        } catch (InvalidArgumentException) {
+            Http::assertNothingSent();
+        }
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function invalidIdempotencyKeys(): array
+    {
+        return [
+            'empty' => [''],
+            'space' => ['sub 1'],
+            'line break' => ["sub_1\r\nX-Injected: 1"],
+            'non-ASCII' => ['sub_1:æ'],
+            '256 characters' => [str_repeat('a', 256)],
+        ];
+    }
+
+    public function test_the_request_events_never_carry_the_idempotency_key(): void
+    {
+        Http::fake(['*' => Http::response(['chargeId' => 'chg_1'], 201)]);
+        Event::fake([RequestSent::class, ResponseReceived::class]);
+
+        Plorea::subscriptions()->charge('sub_1', idempotencyKey: 'sub_1:2026-12-01');
+
+        Event::assertDispatched(RequestSent::class, fn (RequestSent $event): bool => ! str_contains((string) json_encode($event), '2026-12-01'));
+        Event::assertDispatched(ResponseReceived::class, fn (ResponseReceived $event): bool => ! str_contains((string) json_encode($event), '2026-12-01'));
     }
 
     public function test_a_declined_charge_throws_a_charge_failed_exception(): void

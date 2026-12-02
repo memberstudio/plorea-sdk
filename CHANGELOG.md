@@ -6,6 +6,18 @@ All notable changes to `memberflow/plorea` will be documented in this file.
 
 ### Added
 
+- `subscriptions()->charge()` takes `idempotencyKey:` (sent as the
+  `Idempotency-Key` header) and `allowEarlyCharge:` (sent as
+  `allowEarlyCharge: true`). Both are off by default: a call without them
+  sends exactly what it sent before. Neither is captured against Plorea yet.
+- `RecordedRequest::$headers` and `header()`, so a test can assert the key.
+
+### Changed
+
+- **Breaking for custom clients:** `Contracts\Client::post()` has a third
+  parameter, `array $headers = []`. A class that implements `Client` must add
+  it. Callers are not affected.
+
 - API 0.31: `Plorea::transactions()` with `list()` and `all()` (cursor
   paging, `limit` 1–1000), returning `Transaction` and `TransactionPage`.
 - `PaymentStatus::$refusalReason`, `$refundable` (the new `Refundability`),
