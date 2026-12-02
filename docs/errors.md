@@ -157,12 +157,24 @@ test on 2026-11-09 a repeated key created a second row, moved
 authorised. The SDK does not send the header by itself.
 
 `subscriptions()->charge()` takes an optional `idempotencyKey:` and sends it
-as the header: one key per billing period, for example
-`"{$subscriptionId}:{$periodStart}"`. Plorea described the intended behaviour
-by e-mail on 2026-12-01: the same key and amount return the first answer;
-another amount, or a charge in flight, gives `409`. **Nobody has captured
-that.** Until a capture exists the key is extra protection only. After a
-timeout, read `charges()` before you send again, with or without a key.
+as the header. Use one key per charge you intend to make. For the period's
+own charge that can be `"{$subscriptionId}:{$periodStart}"`. A second,
+separate charge in the same period (an extra seat) needs its own key, or the
+intended behaviour returns the first charge's answer for it.
+
+Plorea described the intended behaviour by e-mail on 2026-12-01: the same key
+and amount return the first answer; another amount, or a charge in flight,
+gives `409`. **Nobody has captured that.** Until a capture exists, treat the
+key as if it did nothing:
+
+- Keep `PLOREA_RETRY_TIMES` at 0 or 1 for the client that sends a charge. A
+  value of 2 or more sends a keyed charge again after a timeout or a 5xx,
+  before your code can look.
+- After a timeout, read `charges()` before you send again, with or without a
+  key.
+
+A transport error redacts the key from the wrapped request, like the API key.
+Laravel's own `RequestSending` event still carries both headers.
 
 For payment links, use `firstOrCreate()` rather than retrying. For anything
 else non-idempotent, fail and reconcile by reading state back.

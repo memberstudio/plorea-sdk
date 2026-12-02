@@ -15,8 +15,13 @@ All notable changes to `memberflow/plorea` will be documented in this file.
 ### Changed
 
 - **Breaking for custom clients:** `Contracts\Client::post()` has a third
-  parameter, `array $headers = []`. A class that implements `Client` must add
-  it. Callers are not affected.
+  parameter, `array $headers = []`. A class that implements `Client`, or
+  overrides `FakeClient::post()`, must add it. Callers are not affected.
+- **Breaking for subclasses:** a class that overrides
+  `SubscriptionResource::charge()` must add the two new parameters.
+- `PloreaClient::post()` refuses an extra header that names one the client
+  sets itself (`Authorization`, `X-Environment`, `Content-Type`, `Accept`).
+- A transport error redacts `Idempotency-Key` from the wrapped request.
 
 - API 0.31: `Plorea::transactions()` with `list()` and `all()` (cursor
   paging, `limit` 1–1000), returning `Transaction` and `TransactionPage`.

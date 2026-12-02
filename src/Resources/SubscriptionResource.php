@@ -203,8 +203,9 @@ class SubscriptionResource extends Resource
      * VAT falls back to the subscription's values when omitted.
      *
      * $idempotencyKey is sent as the Idempotency-Key header, one key per
-     * billing period. It did NOT work in test on 2026-11-09; until a new
-     * capture proves it, it is no reason to retry. Read charges() first.
+     * intended charge. It did NOT work in test on 2026-11-09; until a new
+     * capture proves it, it is no reason to retry, and configured retries
+     * still resend the charge. Read charges() first.
      *
      * $allowEarlyCharge sends allowEarlyCharge: true, for a charge before the
      * period starts (Plorea's announced 409 block; not captured yet).
