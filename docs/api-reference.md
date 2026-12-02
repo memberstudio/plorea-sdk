@@ -62,7 +62,7 @@ works, and a refund on an `authorised` payment stays a refund (verified
 | `resume(string $subscriptionId, DateTimeInterface $nextChargeAt)` | `Data\Subscription` |
 | `forExternalId(string $externalId, ?string $tenantId = null, ?string $status = null)` | `Collection<Data\Subscription>` |
 | `needingAttention(string $externalId, ?string $tenantId = null, int $graceMinutes = 60)` | `Collection<Data\Subscription>` |
-| `charge(string $subscriptionId, ?Amount $amount = null, ?string $reason = null, ?float $vatRate = null, ?int $vatAmount = null)` | `Data\SubscriptionCharge` |
+| `charge(string $subscriptionId, ?Amount $amount = null, ?string $reason = null, ?float $vatRate = null, ?int $vatAmount = null, ?string $idempotencyKey = null, bool $allowEarlyCharge = false)` | `Data\SubscriptionCharge` |
 | `charges(string $subscriptionId)` | `Collection<Data\SubscriptionCharge>` |
 | `cancel(string $subscriptionId, ?string $reason = null)` | `Data\SubscriptionCancellation` |
 | `reactivate(string $subscriptionId)` | `Data\Subscription` |

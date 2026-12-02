@@ -14,12 +14,28 @@ final readonly class RecordedRequest
 {
     /**
      * @param  array<string, mixed>  $data  The request payload (POST/PATCH) or query string (GET).
+     * @param  array<string, string>  $headers  Extra headers the resource asked for (e.g. Idempotency-Key).
      */
     public function __construct(
         public string $method,
         public string $path,
         public array $data = [],
+        public array $headers = [],
     ) {}
+
+    /**
+     * An extra header the resource sent, by case-insensitive name.
+     */
+    public function header(string $name): ?string
+    {
+        foreach ($this->headers as $key => $value) {
+            if (strcasecmp($key, $name) === 0) {
+                return $value;
+            }
+        }
+
+        return null;
+    }
 
     /**
      * Whether the request matches the given path pattern. Patterns may use

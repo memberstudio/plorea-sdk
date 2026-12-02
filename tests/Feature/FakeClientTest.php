@@ -243,6 +243,17 @@ class FakeClientTest extends TestCase
         $this->assertTrue($subscriptions->first()?->isCanceled());
     }
 
+    public function test_the_fake_records_the_idempotency_key_of_a_manual_charge(): void
+    {
+        $fake = Plorea::fake();
+
+        Plorea::subscriptions()->charge('sub_1', idempotencyKey: 'sub_1:2026-12-01', allowEarlyCharge: true);
+
+        $fake->assertSent(fn (RecordedRequest $request): bool => $request->matches('POST subscriptions/sub_1/charge')
+            && $request->header('idempotency-key') === 'sub_1:2026-12-01'
+            && $request->input('allowEarlyCharge') === true);
+    }
+
     public function test_a_manual_charge_echoes_the_requested_amount_and_vat(): void
     {
         Plorea::fake();
