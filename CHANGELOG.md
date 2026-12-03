@@ -28,6 +28,14 @@ All notable changes to `memberflow/plorea` will be documented in this file.
   masking. Four new field notes: `refund-amount-exceeded`, `cancel-captured`,
   `payment-link-withdrawn`, `merchant-not-ready`.
 
+### Removed
+
+- **Breaking:** the webhook middleware no longer accepts an unsigned request
+  whose `Authorization` header holds the secret (optionally `Bearer`-prefixed).
+  Plorea stated on 2026-12-03 that it never sends the secret, only
+  `X-Plorea-Signature`. An unsigned request now gets `403`. Tests that post
+  webhooks with an `Authorization` header must sign the body instead.
+
 ### Plorea API behaviour (API 0.31, verified 2026-11-09)
 
 - A refund over the remaining amount is now `400` with the amounts (was

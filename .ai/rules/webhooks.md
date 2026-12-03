@@ -11,9 +11,11 @@ Deliveries carry **no** `Authorization` header. Instead:
 | `x-plorea-event` | the event type, e.g. `payment.authorised` |
 
 The signing key comes from Plorea — it is **not** the API key or the tenant id.
-`AuthenticateWebhook` verifies the signature when present and falls back to an
-Authorization-echo comparison otherwise. Compare with `hash_equals`; fail
-closed without a secret.
+`AuthenticateWebhook` requires the signature and rejects an unsigned request,
+whatever its `Authorization` header holds. Compare with `hash_equals`; fail
+closed without a secret. The Authorization-echo fallback was removed on
+2026-12-03 (owner decision): Plorea never sends the secret, so it was dead code
+that accepted a request without proof of the body. Do not bring it back.
 
 Payload shape (verified):
 `{eventId, createdAt, tenantId, type, data: {reference, status, eventCode, success, …}}`.
@@ -71,9 +73,8 @@ months. Nothing below has been seen on the wire. Do not name the integrator
 in docs (`security.md`).
 
 - **No Bearer, ever.** Plorea signs with `X-Plorea-Signature` and never sends
-  the secret, so it never sends `Authorization: Bearer`. The Authorization-echo
-  fallback in `AuthenticateWebhook` therefore never runs for a Plorea
-  delivery.
+  the secret, so it never sends `Authorization: Bearer`. That is why
+  `AuthenticateWebhook` has no Authorization fallback.
 - **The secret comes from Plorea, through a password manager.** If you cannot
   prove which secret you hold, Plorea issues a new one. Do not try to recover
   the old one.

@@ -50,7 +50,7 @@ class WebhookTest extends TestCase
      * @param  array<string, mixed>  $payload
      * @return TestResponse<Response>
      */
-    protected function postEchoWebhook(array $payload, ?string $authorization = 'whsec_test')
+    protected function postUnsignedWebhook(array $payload, ?string $authorization = null)
     {
         $headers = $authorization === null ? [] : ['Authorization' => $authorization];
 
@@ -397,7 +397,13 @@ class WebhookTest extends TestCase
             'X-Plorea-Signature-Next' => $this->signatureFor($payload, 'whsec_next'),
         ])->assertOk();
 
-        Event::assertDispatchedTimes(WebhookReceived::class, 2);
+        // A valid next-signature alone is enough, also next to an empty primary header.
+        $this->postJson('/plorea/webhook', $payload, [
+            'X-Plorea-Signature' => '',
+            'X-Plorea-Signature-Next' => $this->signatureFor($payload, 'whsec_next'),
+        ])->assertOk();
+
+        Event::assertDispatchedTimes(WebhookReceived::class, 3);
     }
 
     public function test_it_rejects_a_rotation_delivery_when_neither_header_verifies(): void
@@ -411,7 +417,7 @@ class WebhookTest extends TestCase
             'X-Plorea-Signature-Next' => $this->signatureFor($payload, 'whsec_next'),
         ])->assertForbidden();
 
-        // A next-signature alone is still a signed request: the echoed secret cannot rescue it.
+        // A next-signature alone is still a signed request: an Authorization header cannot rescue it.
         $this->postJson('/plorea/webhook', $payload, [
             'X-Plorea-Signature-Next' => $this->signatureFor($payload, 'whsec_next'),
             'Authorization' => 'whsec_test',
@@ -424,7 +430,7 @@ class WebhookTest extends TestCase
     {
         Event::fake([WebhookReceived::class]);
 
-        // A correct echoed secret must not rescue a request whose signature is wrong.
+        // The secret in an Authorization header must not rescue a request whose signature is wrong.
         $this->postJson('/plorea/webhook', ['reference' => 'ref-1'], [
             'X-Plorea-Signature' => 'bm90LXRoZS1yaWdodC1zaWduYXR1cmU=',
             'Authorization' => 'whsec_test',
@@ -470,24 +476,20 @@ class WebhookTest extends TestCase
         Event::assertNotDispatched(PaymentStatusUpdated::class);
     }
 
-    public function test_it_accepts_an_unsigned_request_with_the_echoed_secret(): void
+    public function test_it_rejects_an_unsigned_request_even_when_it_carries_the_secret(): void
     {
         Event::fake([WebhookReceived::class]);
 
-        $this->postEchoWebhook(['reference' => 'ref-1'])->assertOk();
-        $this->postEchoWebhook(['reference' => 'ref-2'], 'Bearer whsec_test')->assertOk();
-        $this->postEchoWebhook(['reference' => 'ref-3'], 'bearer whsec_test')->assertOk();
-
-        Event::assertDispatchedTimes(WebhookReceived::class, 3);
-    }
-
-    public function test_it_rejects_a_wrong_or_missing_secret_without_a_signature(): void
-    {
-        Event::fake([WebhookReceived::class]);
-
-        $this->postEchoWebhook(['reference' => 'ref-1'], 'wrong-secret')->assertForbidden();
-        $this->postEchoWebhook(['reference' => 'ref-1'], 'Bearer wrong-secret')->assertForbidden();
-        $this->postEchoWebhook(['reference' => 'ref-1'], authorization: null)->assertForbidden();
+        // Plorea signs deliveries; an Authorization secret alone must not authenticate a webhook.
+        $this->postUnsignedWebhook(['reference' => 'ref-1'], 'whsec_test')->assertForbidden();
+        $this->postUnsignedWebhook(['reference' => 'ref-2'], 'Bearer whsec_test')->assertForbidden();
+        $this->postUnsignedWebhook(['reference' => 'ref-3'], 'Bearer wrong-secret')->assertForbidden();
+        $this->postUnsignedWebhook(['reference' => 'ref-4'])->assertForbidden();
+        $this->postJson('/plorea/webhook', ['reference' => 'ref-5'], [
+            'X-Plorea-Signature' => '',
+            'X-Plorea-Signature-Next' => '',
+            'Authorization' => 'whsec_test',
+        ])->assertForbidden();
 
         Event::assertNotDispatched(WebhookReceived::class);
     }
@@ -528,7 +530,7 @@ class WebhookTest extends TestCase
         $payload = ['reference' => 'ref-1'];
 
         $this->postSignedWebhook($payload, $this->signatureFor($payload, ''))->assertForbidden();
-        $this->postEchoWebhook($payload, 'anything')->assertForbidden();
+        $this->postUnsignedWebhook($payload, 'anything')->assertForbidden();
 
         Event::assertNotDispatched(WebhookReceived::class);
     }
