@@ -313,7 +313,7 @@
       </ul>
 
       <h3 id="idempotency-key-not-honoured"><code>Idempotency-Key</code> is in the spec, not honoured in test</h3>
-      <p><span class="badge verified">Verified 2026-11-09 (test)</span> Spec 0.31 lists an <code>Idempotency-Key</code> header on <code>POST /payments/refund</code> and <code>POST /subscriptions/{id}/charge</code>. Three charge calls with one key created three charge rows and moved <code>nextChargeAt</code> three months. Adyen returned one PSP reference. A reused key with a different amount was booked as <code>authorised</code>. Do not rely on the header. The PHP SDK does not send it. Reported to Plorea.</p>
+      <p><span class="badge verified">Verified 2026-11-09 (test)</span> Spec 0.31 lists an <code>Idempotency-Key</code> header on <code>POST /payments/refund</code> and <code>POST /subscriptions/{id}/charge</code>. Three charge calls with one key created three charge rows and moved <code>nextChargeAt</code> three months. Adyen returned one PSP reference. A reused key with a different amount was booked as <code>authorised</code>. Do not rely on the header. At the time, the PHP SDK did not send it. Today it sends the header only when you pass a key (unreleased). Reported to Plorea.</p>
 
       <h3 id="trial-anchor-proration-ignored"><code>trialDays</code>, <code>billingAnchor</code> and <code>proration</code> are ignored in test</h3>
       <p><span class="badge verified">Verified 2026-11-09 (test)</span> Spec 0.31 lists these fields on <code>POST /subscriptions</code>. Eight test subscriptions sent them. Each was created <code>active</code> with an immediate charge date, as if the fields were absent. We cancelled them. Use <code>trialEndsAt</code> for a trial.</p>
@@ -342,16 +342,22 @@
       <h3 id="settlement-reports">Fee, net amount and payout per transaction</h3>
       <p><span class="badge stated">In the spec</span> <code>GET /reports/payouts</code> and <code>GET /reports/merchants</code> take the shared platform key only. A tenant key gets <code>403</code>. <code>GET /transactions</code> works with a tenant key, but has no fee, net or payout fields.</p>
       <p><span class="badge stated">Stated 2026-11-17</span> <code>/reports/payouts</code> answered <code>501</code> until a balance platform credential exists. Plorea shows fee, net and payout in a partner dashboard. The PHP SDK has no report methods.</p>
-      <h3 id="in-the-spec-not-in-the-sdk">In the spec, not in the PHP SDK</h3>
-      <p><span class="badge stated">In the spec</span> <span class="badge unobserved">Unobserved</span> Spec 0.38.0 documents these. We have not tried them, and the PHP SDK has no method for them:</p>
+      <h3 id="in-the-spec-not-in-the-sdk">Spec 0.38.0 against the PHP SDK</h3>
+      <p><span class="badge stated">In the spec</span> <span class="badge unobserved">Unobserved</span> Not in the PHP SDK, and not tried:</p>
       <ul>
-        <li>Withdraw an unpaid link with <code>POST /payments/cancel</code>. The pay page then answers <code>410</code>, and <code>link.cancelled</code> is sent once. A checkout opened before the cancel that completes later is refunded automatically (<code>link.paid_after_cancel</code>).</li>
         <li><code>shopperReference</code> on <code>POST /payments/link</code> offers the payer's stored card. The payer confirms, and 3-D Secure can still apply.</li>
         <li><code>requireAuthentication</code> on <code>POST /payments/link</code> asks for no exemption. It does not force a challenge.</li>
-        <li><code>billingAnchor</code>, <code>proration</code> and <code>trialDays</code> are marked "Not available" and answer <code>400</code>.</li>
-        <li>Payment requests (<code>/v1/payment-requests</code>), <code>GET /v1/me</code>, partner onboarding (<code>/partners/merchants</code>), and webhook secret rotation with <code>X-Plorea-Signature-Next</code>.</li>
-        <li><code>payment.refunded</code> and <code>payment.refund_failed</code> webhooks, and a <code>refundable</code> block on the payment status.</li>
+        <li>Payment requests (<code>/v1/payment-requests</code>) and <code>GET /v1/me</code>.</li>
+        <li>The <code>link.cancelled</code> and <code>link.paid_after_cancel</code> webhooks: a checkout opened before a cancel that completes later is refunded automatically.</li>
       </ul>
+      <p><span class="badge stated">In the spec</span> <span class="badge unobserved">Unobserved</span> In the PHP SDK, but the API side is not seen:</p>
+      <ul>
+        <li>Partner onboarding (<code>/partners/merchants</code>): <code>Plorea::merchants()</code>. A successful start is not seen.</li>
+        <li>Webhook secret rotation: the middleware accepts <code>X-Plorea-Signature-Next</code>. No rotation is seen.</li>
+        <li>The <code>payment.refunded</code> and <code>payment.refund_failed</code> webhooks: routed to <code>PaymentStatusUpdated</code>. No delivery is seen.</li>
+      </ul>
+      <p><span class="badge verified">Verified 2026-11-09 (test)</span> In the PHP SDK and seen on the wire: withdraw an unpaid link with <code>POST /payments/cancel</code> (see above), and the <code>refundable</code> block on the payment status.</p>
+      <p><span class="badge stated">In the spec</span> <code>billingAnchor</code>, <code>proration</code> and <code>trialDays</code> are marked "Not available" and answer <code>400</code>.</p>
 
       <h2>What test cannot reproduce</h2>
       <h3>A failed subscription charge</h3>

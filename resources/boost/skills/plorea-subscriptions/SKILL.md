@@ -90,9 +90,12 @@ $existing = Plorea::subscriptions()->forExternalId((string) $membership->id)->fi
   Keep `PLOREA_RETRY_TIMES=0` for this call. Whether Plorea de-duplicates on
   `externalId` is unobserved, so do not rely on it.
 
-Manual charges take an idempotency key. Reuse it, with the same amount, on a
-retry. The same key with another amount gives 409 and charges nothing; without a
-key, another amount in the same period is a second charge:
+Manual charges take an idempotency key (SDK, unreleased). The key is not
+proven: in test on 2026-11-09, three charges with one key made three charges.
+Per the spec only (unobserved), the same key with another amount gives 409 and
+charges nothing; without a key, another amount in the same period is a second
+charge. Never book a 409 as collected. Keep `PLOREA_RETRY_TIMES` at 0 or 1 and
+read `charges()` after a timeout before you charge again:
 
 ```php
 Plorea::subscriptions()->charge($id, amount: Amount::nok(4900), idempotencyKey: "{$id}-2026-11");

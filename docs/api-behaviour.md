@@ -250,12 +250,18 @@ case needs.
   not in the API for a tenant key. `GET /reports/*` takes the shared platform
   key only (tenant key: 403).
 
-Not covered by the SDK yet, though in the spec (0.38.0): withdrawing an unpaid
-link with `POST payments/cancel`, `shopperReference` and
-`requireAuthentication` on `POST payments/link`, payment requests,
-`GET /v1/me`, partner onboarding and webhook secret rotation
-(`X-Plorea-Signature-Next`). `billingAnchor`, `proration` and `trialDays` are
-"Not available" and answer 400.
+Spec 0.38.0 against the SDK:
+
+- **Not in the SDK, not tried:** `shopperReference` and
+  `requireAuthentication` on `POST payments/link`, payment requests,
+  `GET /v1/me`, and the `link.cancelled` / `link.paid_after_cancel` webhooks.
+- **In the SDK, API side not seen:** partner onboarding (`merchants()`),
+  webhook secret rotation (`X-Plorea-Signature-Next`), and the
+  `payment.refunded` / `payment.refund_failed` webhooks.
+- **In the SDK and captured:** withdrawing an unpaid link with
+  `POST payments/cancel`, and the `refundable` block on the payment status.
+- `billingAnchor`, `proration` and `trialDays` are "Not available" and
+  answer 400.
 
 ### ✅ `merchantOrgNr` is not echoed back on create — 2026-09-07
 

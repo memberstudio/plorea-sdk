@@ -77,7 +77,7 @@
         <table>
           <thead><tr><th>Safe to retry</th><th>Not safe to retry blindly</th></tr></thead>
           <tbody>
-            <tr><td>Every <code>GET</code>. Charge and refund with the <strong>same</strong> <code>Idempotency-Key</code> <span class="badge stated">In the spec</span> <span class="badge unobserved">Unobserved</span>. <code>PATCH</code> with the same body (a repeated pause or resume returns <code>400</code>, not a second change). Delete a payment method.</td><td>Create payment link, create session, card setup, create subscription, cancel and reactivate subscription. Charge and refund without a key. Cancel a payment: deduplication is not confirmed, so check <code>lastCancelReference</code> first. Read first, then decide.</td></tr>
+            <tr><td>Every <code>GET</code>. <code>PATCH</code> with the same body (a repeated pause or resume returns <code>400</code>, not a second change). Delete a payment method.</td><td>Create payment link, create session, card setup, create subscription, cancel and reactivate subscription. Charge and refund, with or without a key: the key is in the spec but failed in test, so read <code>charges()</code> or the payment status first. Cancel a payment: deduplication is not confirmed, so check <code>lastCancelReference</code> first. Read first, then decide.</td></tr>
           </tbody>
         </table>
       </div>
