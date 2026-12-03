@@ -24,12 +24,10 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  * secret, so the app can switch PLOREA_WEBHOOK_SECRET to the new secret at
  * any point during the rotation without dropping a delivery.
  *
- * As a fallback — for registrations where a shared secret was handed to
- * Plorea to echo back — a request without a signature header is accepted
- * when the Authorization header matches the secret verbatim (optionally
- * "Bearer "-prefixed). Requests are rejected when neither check passes, or
- * when no secret is configured at all, so the endpoint fails closed until
- * webhooks are fully set up.
+ * A request without a signature header is rejected. Plorea never sends the
+ * secret itself (no Authorization header, stated 2026-12-03), so there is no
+ * other way in. Requests are also rejected when no secret is configured, so
+ * the endpoint fails closed until webhooks are fully set up.
  *
  * Setting plorea.webhooks.verify to false skips authentication entirely —
  * a non-production stopgap for environments that don't have the signing
@@ -56,19 +54,15 @@ class AuthenticateWebhook
         $signature = (string) $request->header('X-Plorea-Signature', '');
         $nextSignature = (string) $request->header('X-Plorea-Signature-Next', '');
 
-        if ($signature !== '' || $nextSignature !== '') {
-            $valid = ($signature !== '' && $this->signatureIsValid($request, $secret, $signature))
-                || ($nextSignature !== '' && $this->signatureIsValid($request, $secret, $nextSignature));
-
-            if (! $valid) {
-                throw new AccessDeniedHttpException('Invalid Plorea webhook signature.');
-            }
-
-            return $next($request);
+        if ($signature === '' && $nextSignature === '') {
+            throw new AccessDeniedHttpException('Missing Plorea webhook signature.');
         }
 
-        if (! $this->sharedSecretIsValid($request, $secret)) {
-            throw new AccessDeniedHttpException('Invalid Plorea webhook secret.');
+        $valid = ($signature !== '' && $this->signatureIsValid($request, $secret, $signature))
+            || ($nextSignature !== '' && $this->signatureIsValid($request, $secret, $nextSignature));
+
+        if (! $valid) {
+            throw new AccessDeniedHttpException('Invalid Plorea webhook signature.');
         }
 
         return $next($request);
@@ -83,18 +77,5 @@ class AuthenticateWebhook
         $expected = base64_encode(hash_hmac('sha256', (string) $request->getContent(), $secret, true));
 
         return hash_equals($expected, $signature);
-    }
-
-    /**
-     * Whether the Authorization header echoes the shared secret verbatim.
-     */
-    protected function sharedSecretIsValid(Request $request, string $secret): bool
-    {
-        $provided = (string) $request->header('Authorization', '');
-
-        // The exact prefix casing is unverified, so strip it case-insensitively.
-        $provided = preg_replace('/^Bearer\s+/i', '', $provided) ?? $provided;
-
-        return $provided !== '' && hash_equals($secret, $provided);
     }
 }

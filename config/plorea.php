@@ -114,9 +114,8 @@ return [
     | (e.g. https://your-app.test/plorea/webhook) via a secure channel and
     | obtain the signing secret from them. Deliveries carry an
     | X-Plorea-Signature header — a base64-encoded HMAC-SHA256 of the raw
-    | request body, keyed with that secret. Requests without a signature fall
-    | back to comparing the Authorization header against the secret verbatim.
-    | Incoming webhooks are rejected until the secret is configured here.
+    | request body, keyed with that secret. Requests without a valid signature
+    | are rejected. Incoming webhooks are rejected until the secret is configured here.
     |
     */
 

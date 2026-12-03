@@ -52,8 +52,7 @@ rate-limit secret-guessing.
 
 ## Authentication
 
-Real deliveries captured from Plorea's test environment are **signed**, not
-authenticated with an echoed header. Each request carries:
+Real deliveries captured from Plorea's test environment are **signed**. Each request carries:
 
 | Header | Content |
 | --- | --- |
@@ -68,11 +67,10 @@ this by e-mail (2026-12-03): it signs every delivery and never sends the secret,
 so it never sends `Authorization: Bearer`.
 
 The middleware verifies the signature against `PLOREA_WEBHOOK_SECRET` with
-`hash_equals`. Requests carrying no signature header fall back to comparing the
-`Authorization` header against the secret verbatim (optionally `Bearer`-prefixed),
-for registrations that use an echoed shared secret instead. Plorea itself does
-not use this path. **It fails closed**:
-with no secret configured, every request is rejected.
+`hash_equals`. A request without a signature header is rejected, even when its
+`Authorization` header holds the secret. The Authorization fallback of earlier
+versions was removed. **It fails closed**: with no secret configured, every
+request is rejected.
 
 **Secret rotation.** A delivery passes when either `X-Plorea-Signature` or
 `X-Plorea-Signature-Next` verifies against `PLOREA_WEBHOOK_SECRET`. Switch the
