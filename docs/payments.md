@@ -331,7 +331,8 @@ Details: [api-behaviour.md](api-behaviour.md).
 > `refund_requested`, your books say "refunded" even when the money is still
 > captured. Book it as requested, and keep it reversible.
 
-`modificationReference` is your idempotency key for the modification itself.
+`modificationReference` is your reference for the modification. It is not
+confirmed to deduplicate a retry: read `status()` before you send it again.
 
 ### Refunds on subscription charges
 

@@ -71,7 +71,7 @@ flowchart TD
             <tr><td><code>reason</code><span class="opt">optional</span></td><td><span class="type">string</span></td><td>Free text for your records. Echoed later as <code>lastRefundReason</code> on the status.</td></tr>
             <tr><td><code>platform</code><span class="opt">optional</span></td><td><span class="type">string</span></td><td>Your integrator name, for reporting.</td></tr>
             <tr><td><code>tenantId</code><span class="opt">optional</span></td><td><span class="type">string</span></td><td>The tenant that owns the payment. <span class="badge stated">Spec 0.31</span></td></tr>
-            <tr><td><code>Idempotency-Key</code> header<span class="opt">optional</span></td><td><span class="type">string</span></td><td>Up to 128 characters, scoped to the payment refunded. Without it, every call is a new refund. PHP SDK: <code>refund(..., idempotencyKey: '...')</code>. <span class="badge stated">In the spec</span> <span class="badge unobserved">Unobserved</span></td></tr>
+            <tr><td><code>Idempotency-Key</code> header<span class="opt">optional</span></td><td><span class="type">string</span></td><td>Up to 128 characters, scoped to the payment refunded. Without it, every call is a new refund. PHP SDK: <code>refund(..., idempotencyKey: '...')</code>, unreleased (not in v0.7.0). <span class="badge stated">In the spec</span> Test did not honour the key on charge on 2026-11-09. <span class="badge verified">Verified</span></td></tr>
           </tbody>
         </table>
       </div>

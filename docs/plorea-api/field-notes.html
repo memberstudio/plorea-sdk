@@ -345,11 +345,11 @@
       <h3 id="in-the-spec-not-in-the-sdk">Spec 0.38.0 against the PHP SDK</h3>
       <p><span class="badge stated">In the spec</span> <span class="badge unobserved">Unobserved</span> Not in the PHP SDK, and not tried:</p>
       <ul>
-        <li><code>shopperReference</code> on <code>POST /payments/link</code> offers the payer's stored card. The payer confirms, and 3-D Secure can still apply.</li>
         <li><code>requireAuthentication</code> on <code>POST /payments/link</code> asks for no exemption. It does not force a challenge.</li>
         <li>Payment requests (<code>/v1/payment-requests</code>) and <code>GET /v1/me</code>.</li>
         <li>The <code>link.cancelled</code> and <code>link.paid_after_cancel</code> webhooks: a checkout opened before a cancel that completes later is refunded automatically.</li>
       </ul>
+      <p><span class="badge verified">Verified 2026-11-09 (test)</span> Not in the PHP SDK, tested and broken: <code>shopperReference</code> on <code>POST /payments/link</code>. Per the spec it offers the payer's stored card. In test the session failed with Adyen error <code>702</code>; see <a href="#shopper-reference-on-a-link">above</a>.</p>
       <p><span class="badge stated">In the spec</span> <span class="badge unobserved">Unobserved</span> In the PHP SDK, but the API side is not seen:</p>
       <ul>
         <li>Partner onboarding (<code>/partners/merchants</code>): <code>Plorea::merchants()</code>. A successful start is not seen.</li>

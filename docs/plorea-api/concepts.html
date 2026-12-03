@@ -163,11 +163,11 @@ const format = (ore) =&gt;
           <thead><tr><th>Call</th><th>Safe to retry?</th><th>Why</th></tr></thead>
           <tbody>
             <tr><td>Any <code>GET</code></td><td>Yes</td><td>Reads change nothing.</td></tr>
-            <tr><td><code>POST /payments/refund</code></td><td>With the same <code>Idempotency-Key</code></td><td>The key is scoped to the payment. Without a key, every call is a new refund. <span class="badge stated">In the spec</span> <span class="badge unobserved">Unobserved</span></td></tr>
-            <tr><td><code>POST /payments/cancel</code></td><td>With the same <code>modificationReference</code></td><td>The modification reference identifies the attempt. <span class="badge open">Open question</span>: Plorea has not confirmed that it rejects a repeat.</td></tr>
+            <tr><td><code>POST /payments/refund</code></td><td>Not proven</td><td>Per the spec, only with the same <code>Idempotency-Key</code>, scoped to the payment. Without a key, every call is a new refund. <span class="badge stated">In the spec</span> Test did not honour the key on 2026-11-09: three charges with one key made three charges. <span class="badge verified">Verified</span> Read the status before a retry.</td></tr>
+            <tr><td><code>POST /payments/cancel</code></td><td>Unknown</td><td>No key. The modification reference identifies the attempt. <span class="badge open">Open question</span>: Plorea has not confirmed that it rejects a repeat.</td></tr>
             <tr><td><code>POST /payments/link</code></td><td>No</td><td>A repeat creates a second payable link with the same reference. <span class="badge verified">Verified</span></td></tr>
             <tr><td><code>POST /subscriptions</code></td><td>No</td><td>A repeat creates a second subscription that bills the card again.</td></tr>
-            <tr><td><code>POST /subscriptions/{id}/charge</code></td><td>With the same <code>Idempotency-Key</code> and amount</td><td>Without a key, the period and the amount are the key, so another amount is a new charge. With your own key, another amount answers <code>409</code> and charges nothing. <span class="badge stated">In the spec</span> <span class="badge unobserved">Unobserved</span></td></tr>
+            <tr><td><code>POST /subscriptions/{id}/charge</code></td><td>No, not proven</td><td>Without a key, the period and the amount are the key, so another amount is a new charge. With your own key, another amount answers <code>409</code> and charges nothing. <span class="badge stated">In the spec</span> <span class="badge unobserved">Unobserved</span> Test did not honour the key on 2026-11-09: three charges with one key made three charges. <span class="badge verified">Verified</span> Read the charges before a retry.</td></tr>
           </tbody>
         </table>
       </div>

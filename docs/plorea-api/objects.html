@@ -239,7 +239,7 @@ stateDiagram-v2
           <tbody>
             <tr><td><code>status</code></td><td class="type">string</td><td>no</td><td><code>"refund_requested"</code> or <code>"cancel_requested"</code>.</td></tr>
             <tr><td><code>reference</code></td><td class="type">string</td><td>no</td><td>The payment reference.</td></tr>
-            <tr><td><code>modificationReference</code></td><td class="type">string</td><td>no</td><td>Your reference for this refund or cancel. Reuse it to retry safely.</td></tr>
+            <tr><td><code>modificationReference</code></td><td class="type">string</td><td>no</td><td>Your reference for this refund or cancel. A repeated reference is not confirmed to deduplicate: read the status before a retry. <span class="badge open">Open question</span></td></tr>
             <tr><td><code>refundPspReference</code></td><td class="type">string</td><td>no</td><td>Refund only. Adyen's reference for the refund. <strong>Only returned here.</strong> Persist it.</td></tr>
             <tr><td><code>cancelPspReference</code></td><td class="type">string</td><td>no</td><td>Cancel only. Adyen's reference for the cancel.</td></tr>
             <tr><td><code>paymentPspReference</code></td><td class="type">string</td><td>no</td><td>Adyen's reference for the original payment.</td></tr>

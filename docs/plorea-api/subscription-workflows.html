@@ -45,7 +45,7 @@
       <ul>
         <li><strong>Keep your own copy of the plan.</strong> Store the subscription ID, the amount, the interval and the company it bills for in your database. Reads return <code>merchantOrgNr</code>, but not <code>merchantName</code> or <code>merchantEmail</code>. <span class="badge verified">Verified</span></li>
         <li><strong>Gate access on dates, not on status.</strong> Give access while <code>status</code> is <code>active</code> or <code>trialing</code>, or while <code>accessEndsAt</code> is in the future. A <code>past_due</code> subscription is in its retry window. Your grace policy decides its access. See <a href="dunning.html">Failed charges and dunning</a>.</li>
-        <li><strong>Do not retry a charge or a create blindly.</strong> Subscription create has no idempotency key: a retry can create two subscriptions. <span class="badge verified">Verified</span> A charge is safe to retry only with the same <code>Idempotency-Key</code> and amount. <span class="badge stated">In the spec</span> <span class="badge unobserved">Unobserved</span> See <a href="errors.html">Errors and retries</a>.</li>
+        <li><strong>Do not retry a charge or a create blindly.</strong> Subscription create has no idempotency key: a retry can create two subscriptions. <span class="badge verified">Verified</span> A charge is not proven safe to retry, even with the same <code>Idempotency-Key</code> and amount: in test on 2026-11-09, three charges with one key made three charges. <span class="badge verified">Verified</span> Read the charges before a retry. See <a href="errors.html">Errors and retries</a>.</li>
       </ul>
 
       <div class="table-wrap">
@@ -1094,7 +1094,7 @@ $charge-&gt;reference;  // "sub_test_acme_001-chg_…"</code></pre></div>
 }</code></pre>
       <div class="callout warning">
         <p class="callout-title">Never retry a charge blindly</p>
-        <p>Send an <code>Idempotency-Key</code>, and the same key and amount on a retry. <span class="badge stated">In the spec</span> <span class="badge unobserved">Unobserved</span> After a timeout or a 5xx, read <code>GET /subscriptions/{id}/charges</code> and look for your charge before you send it again.</p>
+        <p>Send an <code>Idempotency-Key</code>, and the same key and amount on a retry. <span class="badge stated">In the spec</span> Test did not honour the key on 2026-11-09: three charges with one key made three charges. <span class="badge verified">Verified</span> After a timeout or a 5xx, read <code>GET /subscriptions/{id}/charges</code> and look for your charge before you send it again.</p>
       </div>
 
       <!-- ================================================================ -->

@@ -252,8 +252,11 @@ case needs.
 
 Spec 0.38.0 against the SDK:
 
-- **Not in the SDK, not tried:** `shopperReference` and
-  `requireAuthentication` on `POST payments/link`, payment requests,
+- **Not in the SDK, tested and broken:** `shopperReference` on
+  `POST payments/link`. The link is created, but `payments/session` fails with
+  Adyen error `702` (below).
+- **Not in the SDK, not tried:** `requireAuthentication` on
+  `POST payments/link`, payment requests,
   `GET /v1/me`, and the `link.cancelled` / `link.paid_after_cancel` webhooks.
 - **In the SDK, API side not seen:** partner onboarding (`merchants()`),
   webhook secret rotation (`X-Plorea-Signature-Next`), and the

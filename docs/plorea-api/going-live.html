@@ -94,7 +94,7 @@ PLOREA_ADYEN_CLIENT_KEY=live_...    # only for embedded checkout</code></pre>
 
       <h2>5. Money-handling code</h2>
       <ul>
-        <li><strong>Keep automatic retries off for writes.</strong> A retried link create can bill twice. Send an <code>Idempotency-Key</code> on every charge and refund, and reuse it on a retry. See <a href="errors.html#retries-and-idempotency">Retries and idempotency</a>.</li>
+        <li><strong>Keep automatic retries off for writes.</strong> A retried link create can bill twice. Send an <code>Idempotency-Key</code> on every charge and refund, and reuse it on a retry, but do not rely on it: test did not honour it on 2026-11-09. Read the state before a retry. See <a href="errors.html#retries-and-idempotency">Retries and idempotency</a>.</li>
         <li><strong>Create links with a check-first pattern</strong> inside a lock per reference (<code>firstOrCreate()</code> in the PHP SDK).</li>
         <li><strong>Book payments idempotently on the reference.</strong> The webhook, a status poll and the customer's return page race.</li>
         <li><strong>Compare the amount</strong> on the payment with the amount you expect before you book it.</li>

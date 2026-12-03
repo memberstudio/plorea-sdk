@@ -480,7 +480,7 @@ const refund = await res.json(); // save refund.refundPspReference</code></pre><
           <tr><td><code>404</code></td><td>Unknown reference.</td></tr>
         </tbody>
       </table></div>
-      <p><strong>Retry safety:</strong> send an <code>Idempotency-Key</code> header, up to 128 characters, and the same key on a retry. The key is scoped to the payment refunded. Without a key, every call is a new refund. <span class="badge stated">In the spec</span> <span class="badge unobserved">Unobserved</span> <code>modificationReference</code> alone is not confirmed as an idempotency key. <span class="badge open">Open question</span> Before a retry, read <a href="#get-payment-status">payment status</a>.</p>
+      <p><strong>Retry safety:</strong> send an <code>Idempotency-Key</code> header, up to 128 characters, and the same key on a retry. The key is scoped to the payment refunded. Without a key, every call is a new refund. <span class="badge stated">In the spec</span> Test did not honour the key on 2026-11-09: three charges with one key made three charges. <span class="badge verified">Verified</span> <code>modificationReference</code> alone is not confirmed as an idempotency key. <span class="badge open">Open question</span> Before a retry, read <a href="#get-payment-status">payment status</a>.</p>
 
       <!-- ============================================================ -->
       <h2 id="cancel-a-payment">Cancel a payment</h2>
