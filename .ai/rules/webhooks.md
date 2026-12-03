@@ -64,6 +64,39 @@ Residual risk is the **bytes, not the algorithm**: any middleware that
 re-encodes the body before the verifier sees it breaks the HMAC while the
 payload still looks perfectly valid.
 
+## Delivery operations — Stated by Plorea by e-mail, 2026-11-04 and 2026-12-03
+
+Plorea wrote this to another integrator whose endpoint got no deliveries for
+months. Nothing below has been seen on the wire. Do not name the integrator
+in docs (`security.md`).
+
+- **No Bearer, ever.** Plorea signs with `X-Plorea-Signature` and never sends
+  the secret, so it never sends `Authorization: Bearer`. The Authorization-echo
+  fallback in `AuthenticateWebhook` therefore never runs for a Plorea
+  delivery.
+- **The secret comes from Plorea, through a password manager.** If you cannot
+  prove which secret you hold, Plorea issues a new one. Do not try to recover
+  the old one.
+- **Retries.** "Anything other than 2xx counts as an error, and we retry five
+  times." This contradicts the statement of 2026-09-21 ("never redelivered")
+  and agrees with spec 0.89. Two statements against one, none observed: keep
+  polling and keep the safe-default guidance.
+- **Manual resend.** Plorea holds undelivered events and resends them on
+  request after the endpoint is fixed, after one test delivery. A backfill of
+  a longer period as webhooks is possible but "agreed separately".
+- **No fixed IP.** Plorea sends from AWS. A WAF or bot protection must allow
+  `POST` on the webhook **path**; an IP allowlist cannot work. Plorea offers
+  to add a custom header with a value the integrator picks, for a WAF rule.
+  A Cloudflare block answers `403` with its own HTML page, before the app.
+- **No URL check, no alert.** A URL whose host did not resolve in DNS was
+  registered and failed for weeks. Plorea counted 165 failed attempts over
+  about 2.5 months before it told the integrator. Ask for a test delivery
+  after every registration or change.
+- **Deduplication.** Plorea advises deduplicating on `X-Plorea-Event-Id`.
+  Keep the body `eventId` (see above): the header is not signed.
+- **Reconciliation.** Plorea points to `GET /transactions` and
+  `GET /reports/merchants`. The SDK has no `reports/merchants` method.
+
 ## Catalogue — 4 types (Plorea, 2026-09-09), more planned
 
 | Type | SDK event | Captured |
@@ -134,7 +167,9 @@ retries the whole batch", `X-Plorea-Delivery-Attempt` counts from 1,
 `POST webhooks/deliveries/{id}/resend` re-sends the stored payload with the same
 `eventId` plus `redeliver: true` (shared platform key only). Until a retry is
 seen on the wire, keep polling and keep the "never redelivered" guidance in
-consumer docs as the safe default. Deduplicate on the body `eventId`, as now. If deliveries are
+consumer docs as the safe default. Plorea repeated the retry claim by e-mail
+on 2026-11-04 ("retry five times"); see "Delivery operations" above.
+Deduplicate on the body `eventId`, as now. If deliveries are
 missing, check which URL is registered before suspecting the SDK. The
 lifecycle run below is exactly 3 deliveries.
 

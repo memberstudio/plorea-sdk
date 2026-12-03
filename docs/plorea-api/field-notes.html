@@ -264,6 +264,9 @@
         <li><span class="badge stated">Stated 2026-09-21</span> Registration is manual and per tenant. Plorea can register one URL per environment on request. Before that, one URL received both.</li>
         <li><span class="badge stated">Stated 2026-09-21</span> The same signing secret can serve both environments. Ask; do not assume.</li>
         <li><span class="badge stated">Stated 2026-09-21</span> A failed delivery is <strong>not</strong> retried. A <code>500</code> from your endpoint loses the event.</li>
+        <li><span class="badge stated">Stated 2026-11-04</span> By e-mail, the opposite: any non-2xx is retried five times, and held events are resent on request after a fix. Spec 0.89 agrees. No retry has been seen.</li>
+        <li><span class="badge stated">Stated 2026-11-04</span> Plorea sends from AWS with no fixed IP. Allow the webhook path in your firewall, not an IP. Plorea does not check the URL at registration and does not alert you when deliveries fail.</li>
+        <li><span class="badge stated">Stated 2026-12-03</span> Plorea never sends <code>Authorization: Bearer</code>. It signs, so the secret never crosses the network.</li>
         <li><span class="badge stated">Spec 0.31</span> A delivered event is no longer sent again when another event in its batch fails. Deliveries carry <code>X-Plorea-Delivery-Attempt</code>, from 1. See <a href="webhooks.html">Webhooks</a>.</li>
         <li><span class="badge stated">Stated 2026-09-09</span> Four event types exist. Spec 0.31 lists more; see <a href="webhooks.html">Webhooks</a>. Nothing is sent for card setup, cancel or reactivate. Plorea said the same of a failed scheduled charge, but see below.</li>
       </ul>

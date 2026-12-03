@@ -30,7 +30,16 @@ is something that has either failed silently or cost real money when missed.
 - [ ] **No redelivery.** Plorea does not retry a failed delivery (stated
       2026-09-21). Persist each delivery before processing it and run the
       polling backstop on a schedule. Spec 0.89 (2026-12-02) says a failed
-      delivery is retried; no retry has been seen, so keep the backstop.
+      delivery is retried, and Plorea repeated that by e-mail on 2026-11-04
+      (five retries for any non-2xx). No retry has been seen, so keep the
+      backstop.
+- [ ] **The webhook path allowed through your WAF or bot protection.**
+      Plorea has no fixed IP (AWS), so allow `POST` on the path, not an IP. A
+      Cloudflare block answers `403` before your app sees the request (stated
+      2026-11-04).
+- [ ] **One test delivery received.** Ask Plorea to send one after
+      registration. Plorea does not check the URL and does not tell you when
+      deliveries fail (stated 2026-11-04).
 - [ ] **`PLOREA_WEBHOOK_VERIFY=true`**, or unset. `false` is a staging escape
       hatch; in production it lets anyone post fake events.
 - [ ] **The webhook path excluded from CSRF.** Otherwise every delivery gets a

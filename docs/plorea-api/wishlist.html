@@ -263,6 +263,7 @@ Idempotent-Replayed: true</code></pre>
       <pre data-title="GET /events?since=2026-10-01T00:00:00Z&amp;type=payment.failed"><code class="lang-json">{ "items": [ { "eventId": "evt_…", "type": "payment.failed", "createdAt": "…", "deliveryStatus": "failed", "attempts": 6 } ], "hasMore": false }</code></pre>
       <pre data-title="POST /events/{eventId}/redeliver"><code class="lang-json">{ "eventId": "evt_…", "deliveryStatus": "queued" }</code></pre>
       <p><strong>Spec 0.89, 2026-12-03.</strong> "A failed delivery retries the whole batch." <code>X-Plorea-Delivery-Attempt</code> counts from 1. <code>GET /webhooks/deliveries</code> lists attempts. <code>POST /webhooks/deliveries/{id}/resend</code> sends the stored payload again with the same <code>eventId</code> and <code>redeliver: true</code>; it needs the platform key. This contradicts Plorea's answer of 2026-09-21. No retry has been seen. Keep polling. <span class="badge stated">Stated by Plorea</span></p>
+      <p><strong>Plorea by e-mail, 2026-11-04 and 2026-12-03.</strong> Any non-2xx answer is retried five times. Undelivered events are held and resent on request after a fix. A longer backfill is agreed case by case. <span class="badge stated">Stated by Plorea</span> Still missing: a check of the URL at registration, and an alert to the integrator when deliveries keep failing. One integrator's deliveries failed for about 2.5 months before anyone was told.</p>
 
       <h2>Testing</h2>
 

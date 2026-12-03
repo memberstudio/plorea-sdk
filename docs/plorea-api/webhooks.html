@@ -52,9 +52,15 @@ sequenceDiagram
       <ol class="steps">
         <li><strong>Expose an HTTPS endpoint</strong>For example <code>https://api.example.com/plorea/webhook</code>. It must accept <code>POST</code> with a JSON body.</li>
         <li><strong>Send the URL to Plorea through a secure channel</strong>Name the environment the URL is for: test or live.</li>
-        <li><strong>Receive the signing secret</strong>Store the secret in your environment configuration. Never commit it. The secret is not your API key and not your tenant ID.</li>
+        <li><strong>Receive the signing secret</strong>Plorea shares it through a secure channel, such as a password manager. Store the secret in your environment configuration. Never commit it. The secret is not your API key and not your tenant ID. If you are not sure which secret you hold, ask for a new one. <span class="badge stated">Stated by Plorea</span></li>
         <li><strong>Ask for one URL per environment</strong>By default a tenant has one registered URL. Plorea sets up a separate URL for each environment on request. <span class="badge stated">Stated by Plorea</span></li>
+        <li><strong>Ask for a test delivery</strong>Plorea does not check the URL when it registers it, and does not tell you when deliveries fail. One integrator lost deliveries for about 2.5 months. <span class="badge stated">Stated by Plorea</span></li>
       </ol>
+
+      <div class="callout warning">
+        <p class="callout-title">Firewalls and bot protection</p>
+        <p>Plorea sends from AWS and has no fixed IP address, so an IP allowlist cannot work. Allow <code>POST</code> on the webhook path in your WAF or bot protection. A Cloudflare block answers <code>403</code> with its own HTML page, and your app never sees the request: look in the WAF event log. If your rule should match on a header, Plorea can add a custom header with a value you choose. <span class="badge stated">Stated by Plorea</span></p>
+      </div>
 
       <div class="callout warning">
         <p class="callout-title">Missing deliveries? Check the registered URL first</p>
@@ -414,7 +420,7 @@ app.post('/plorea/webhook', express.raw({ type: 'application/json' }), async (re
       <p>Return <code>200</code> as soon as you have verified and stored the delivery. Do slow work in a background job.</p>
       <div class="callout danger">
         <p class="callout-title">Failed deliveries are not redelivered</p>
-        <p>Plorea does not retry a delivery that fails or times out. <span class="badge stated">Stated by Plorea</span> An error response does not buy you a second attempt. It loses the event. Spec 0.89 says otherwise: a failed delivery retries its batch, and a platform key can resend an event with <code>redeliver: true</code>. No retry has been seen. <span class="badge stated">Stated by Plorea</span> So:</p>
+        <p>Plorea does not retry a delivery that fails or times out. <span class="badge stated">Stated by Plorea</span> An error response does not buy you a second attempt. It loses the event. Spec 0.89 says otherwise: a failed delivery retries its batch, and a platform key can resend an event with <code>redeliver: true</code>. By e-mail, Plorea also stated five retries for any non-2xx, and that it resends held events on request after a fix. No retry has been seen. <span class="badge stated">Stated by Plorea</span> So:</p>
         <ul>
           <li>Accept every verified delivery with <code>200</code>, also when your own processing fails.</li>
           <li>Store the raw event first. Retry your own processing from what you stored.</li>
