@@ -116,7 +116,7 @@ sequenceDiagram
             <tr><td><code>payment.cancel_failed</code></td><td>A cancellation fails.</td><td><span class="badge stated">Spec 0.31</span> Not captured.</td></tr>
             <tr><td><code>payment.cancelled_or_refunded</code></td><td>Adyen cancelled or refunded the payment, whichever applied.</td><td><span class="badge stated">Spec 0.31</span> Not captured.</td></tr>
             <tr><td><code>payment.updated</code></td><td>Chargebacks and split refunds. <code>data.status</code> tells them apart.</td><td><span class="badge stated">Spec 0.31</span> Not captured.</td></tr>
-            <tr><td><code>subscription.trial_will_end</code></td><td>Before the first charge after a trial. Opt-in per tenant.</td><td><span class="badge stated">Spec 0.31</span> Not captured. See <a href="#subscription-trial-will-end">below</a>.</td></tr>
+            <tr><td><code>subscription.trial_will_end</code></td><td>Before the first charge after a trial. Opt-in per tenant.</td><td><span class="badge stated">Spec 0.89: not available</span> Never sent. See <a href="#subscription-trial-will-end">below</a>.</td></tr>
           </tbody>
         </table>
       </div>
@@ -282,7 +282,7 @@ sequenceDiagram
       </div>
 
       <h3 id="subscription-trial-will-end">subscription.trial_will_end</h3>
-      <p>Spec 0.31 describes this event. We have not received it. <span class="badge stated">Spec 0.31</span></p>
+      <p><strong>Spec 0.89 marks this event "NOT AVAILABLE".</strong> It is never sent, and the settings below have no effect. <span class="badge stated">Stated by Plorea</span> The rest of this section is what spec 0.31 described.</p>
       <ul>
         <li>Plorea sends it once per subscription, before the first charge after a trial.</li>
         <li>It is opt-in per tenant and per environment. Ask Plorea to set <code>notifications.trialWillEnd</code> to <code>true</code>. A tenant without the flag receives nothing.</li>
@@ -414,7 +414,7 @@ app.post('/plorea/webhook', express.raw({ type: 'application/json' }), async (re
       <p>Return <code>200</code> as soon as you have verified and stored the delivery. Do slow work in a background job.</p>
       <div class="callout danger">
         <p class="callout-title">Failed deliveries are not redelivered</p>
-        <p>Plorea does not retry a delivery that fails or times out. <span class="badge stated">Stated by Plorea</span> An error response does not buy you a second attempt. It loses the event. So:</p>
+        <p>Plorea does not retry a delivery that fails or times out. <span class="badge stated">Stated by Plorea</span> An error response does not buy you a second attempt. It loses the event. Spec 0.89 says otherwise: a failed delivery retries its batch, and a platform key can resend an event with <code>redeliver: true</code>. No retry has been seen. <span class="badge stated">Stated by Plorea</span> So:</p>
         <ul>
           <li>Accept every verified delivery with <code>200</code>, also when your own processing fails.</li>
           <li>Store the raw event first. Retry your own processing from what you stored.</li>

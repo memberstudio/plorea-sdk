@@ -45,7 +45,7 @@
       <ul>
         <li><strong>Keep your own copy of the plan.</strong> Store the subscription ID, the amount, the interval and the company it bills for in your database. Reads return <code>merchantOrgNr</code>, but not <code>merchantName</code> or <code>merchantEmail</code>. <span class="badge verified">Verified</span></li>
         <li><strong>Gate access on dates, not on status.</strong> Give access while <code>status</code> is <code>active</code> or <code>trialing</code>, or while <code>accessEndsAt</code> is in the future. A <code>past_due</code> subscription is in its retry window. Your grace policy decides its access. See <a href="dunning.html">Failed charges and dunning</a>.</li>
-        <li><strong>Do not retry a charge or a create blindly.</strong> The API has no idempotency keys. A retried call can charge twice or create two subscriptions. See <a href="errors.html">Errors and retries</a>. <span class="badge verified">Verified</span></li>
+        <li><strong>Do not retry a charge or a create blindly.</strong> The API has no idempotency keys. A retried call can charge twice or create two subscriptions. See <a href="errors.html">Errors and retries</a>. <span class="badge verified">Verified</span> Spec 0.89 states a charge key from 0.36.0; not re-tested.</li>
       </ul>
 
       <div class="table-wrap">
@@ -1094,7 +1094,7 @@ $charge-&gt;reference;  // "sub_test_acme_001-chg_…"</code></pre></div>
 }</code></pre>
       <div class="callout warning">
         <p class="callout-title">Never retry a charge blindly</p>
-        <p>The charge endpoint has no idempotency key. After a timeout or a 5xx, read <code>GET /subscriptions/{id}/charges</code> and look for your charge before you send it again. <span class="badge verified">Verified</span></p>
+        <p>The charge endpoint has no idempotency key. After a timeout or a 5xx, read <code>GET /subscriptions/{id}/charges</code> and look for your charge before you send it again. <span class="badge verified">Verified</span> Spec 0.89 says the subscription charge honours <code>Idempotency-Key</code> from 0.36.0; see <a href="field-notes.html#spec-0-89">Field notes</a>. <span class="badge stated">Stated by Plorea</span></p>
       </div>
 
       <!-- ================================================================ -->

@@ -330,7 +330,7 @@ export async function syncPayment(order) {
       <ul>
         <li><strong>Mark paid once.</strong> Use a database constraint or a conditional update. The webhook and the poll can run at the same moment.</li>
         <li><strong>Check the amount.</strong> Compare <code>amount</code> and <code>currency</code> with your order before you book.</li>
-        <li><strong>Poll open payments on a schedule.</strong> Plorea does not redeliver a failed webhook. <span class="badge stated">Stated by Plorea</span> Poll every few minutes for the first hour, then less often until <code>expiresAt</code>.</li>
+        <li><strong>Poll open payments on a schedule.</strong> Plorea does not redeliver a failed webhook. <span class="badge stated">Stated by Plorea</span> Spec 0.89 says it does; no retry has been seen. Poll every few minutes for the first hour, then less often until <code>expiresAt</code>.</li>
         <li><strong>Stop polling at a final state.</strong> Stop at <code>failed</code>, <code>refunded</code>, <code>refund_failed</code> and <code>cancelled</code>, and at expiry. For the requested states, poll on a scale of hours.</li>
         <li><strong>Never create a second link for a paid order.</strong> Read the status before every create. A duplicate link is payable. <span class="badge verified">Verified</span></li>
       </ul>

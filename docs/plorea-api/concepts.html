@@ -157,7 +157,7 @@ const format = (ore) =&gt;
       <p>A payment that a manual subscription charge created reports <code>"platform": "subscription"</code> on the status endpoint. <span class="badge verified">Verified</span></p>
 
       <h2 id="idempotency">Idempotency and retries</h2>
-      <p>Plorea has no idempotency keys. The API does not detect a duplicate request. This is the most important fact for your retry logic. <span class="badge verified">Verified</span></p>
+      <p>Plorea has no idempotency keys. The API does not detect a duplicate request. This is the most important fact for your retry logic. <span class="badge verified">Verified</span> Spec 0.89 says the subscription charge honours <code>Idempotency-Key</code> from 0.36.0; see <a href="field-notes.html#spec-0-89">Field notes</a>. <span class="badge stated">Stated by Plorea</span></p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Call</th><th>Safe to retry?</th><th>Why</th></tr></thead>
@@ -189,7 +189,7 @@ const format = (ore) =&gt;
       <p><span class="badge stated">Stated by Plorea 2026-10-20</span> Plorea now returns all dates in UTC. A date without an offset gets <code>400</code>. A date that does not exist, such as 30 February, also gets <code>400</code>. Before this fix, create stored <code>trialEndsAt</code> with its offset and the scheduler compared it as text against UTC, so a trial with <code>+02:00</code> was charged late.</p>
 
       <h2>Webhooks are signals, not facts</h2>
-      <p>A webhook tells you that something changed. It does not replace a read. Delivery can fail, and Plorea does not redeliver. <span class="badge stated">Stated by Plorea</span> Some changes send no webhook at all: card setup, cancel and reactivate. <span class="badge stated">Stated by Plorea</span> A failed scheduled charge now sends <code>subscription.charge_failed</code>, but that event is not in the catalogue and is not redelivered. <span class="badge verified">Verified in test</span></p>
+      <p>A webhook tells you that something changed. It does not replace a read. Delivery can fail, and Plorea does not redeliver. <span class="badge stated">Stated by Plorea</span> Some changes send no webhook at all: card setup, cancel and reactivate. <span class="badge stated">Stated by Plorea</span> A failed scheduled charge now sends <code>subscription.charge_failed</code>, but that event is not in the catalogue and is not redelivered. <span class="badge verified">Verified in test</span> Spec 0.89 says a failed delivery is retried. No retry has been seen; keep polling. <span class="badge stated">Stated by Plorea</span></p>
       <p>So every integration needs two paths to the same code: a webhook handler and a scheduled poll. Both re-read the object and apply the result idempotently. See <a href="webhooks.html">Webhooks</a>.</p>
 
       <h2 id="evidence">The evidence model</h2>

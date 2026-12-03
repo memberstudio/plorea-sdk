@@ -116,7 +116,7 @@ the list as open.
 | `payment.updated` | `PaymentStatusUpdated` | No — chargebacks and split refunds; `data.status` tells them apart |
 | `subscription.charge_succeeded` | `SubscriptionChargeSucceeded` | Yes |
 | `subscription.charge_failed` | `SubscriptionChargeFailed` | Yes — sent (live events, at the test URL) |
-| `subscription.trial_will_end` | `WebhookReceived` only | No — API 0.31 spec, opt-in per tenant |
+| `subscription.trial_will_end` | `WebhookReceived` only | No — spec 0.89 marks it "NOT AVAILABLE": never sent |
 
 Every `payment.*` type raises `PaymentStatusUpdated`. Do not branch on the type
 alone: read the status from the API.
@@ -314,7 +314,8 @@ The controller always answers `200 [accepted]`, including for unparseable
 payloads. Plorea states (2026-09-21) that a failed delivery is **not
 redelivered**, so answering `500` does not buy you a second attempt — it loses
 the event. Accept the delivery, store it, and retry your own processing from
-what you stored.
+what you stored. Spec 0.89 (2026-12-02) states that a failed delivery retries
+its batch. No retry has been seen, so keep this advice.
 
 Queue anything slow. The route should answer fast; do the work in a job.
 

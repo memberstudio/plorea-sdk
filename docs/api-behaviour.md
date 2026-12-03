@@ -492,6 +492,10 @@ created a second row and moved `nextChargeAt`. A reused key with a different
 amount was booked as `authorised`. The SDK does not send the header. See
 [errors.md](errors.md#retries-and-idempotency). Reported to Plorea.
 
+📋 Spec 0.89 (2026-12-02): honoured on the charge from 0.36.0. Before 0.36
+"every repeat still wrote its own charge row and moved nextChargeAt forward
+again" — what we saw. Not re-tested.
+
 ### ✅ A stored-card payment link has no working session — 2026-11-09 (test)
 
 A payment link created with a `shopperReference` is accepted. Its
@@ -759,6 +763,8 @@ holds when the retry runs.
 
 - `PATCH` with `status: active`: 400 "Cannot change status from
   payment_failed to active" (production, 12–17 October 2026).
+  📋 Spec 0.89: works from 0.32.0 with `nextChargeAt` in the same call, and a
+  new settle endpoint ties a paid link to the failed charge. Not re-tested.
 - `cancel()` works: `canceled`, `nextChargeAt` null, `accessEndsAt` null, on a
   subscription that had never been charged (production, 2026-10-20). ❓ Charges,
   refunds and webhooks from that cancel are unobserved.
@@ -1071,6 +1077,9 @@ missing, confirm which URL is registered before suspecting your listener.
   the test and live secrets differ — ask.
 - **A failed delivery is not retried.** There is no automatic redelivery, so a
   `500` from your endpoint loses the event. Polling is not a nicety.
+- 📋 Spec 0.89 (2026-12-02) says the opposite: a failed delivery retries its
+  batch, and `POST webhooks/deliveries/{id}/resend` re-sends with the same
+  `eventId`. No retry has been seen. Keep polling.
 
 ### ✅ Live subscription webhooks went to the test URL — 2026-10-08
 
@@ -1104,7 +1113,7 @@ alone.
 `payment.cancel_failed`, `payment.cancelled_or_refunded` and
 `payment.updated`, plus `subscription.charge_succeeded`,
 `subscription.charge_failed` and `subscription.trial_will_end` (opt-in per
-tenant). `payment.updated` carries chargebacks and split refunds; `data.status`
+tenant; spec 0.89 marks it "NOT AVAILABLE", never sent). `payment.updated` carries chargebacks and split refunds; `data.status`
 tells them apart. Every `payment.*` type raises `PaymentStatusUpdated`. Only
 the captured types have fixtures; the rest are routed on the shared envelope.
 

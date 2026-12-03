@@ -74,7 +74,7 @@ PLOREA_ADYEN_CLIENT_KEY=live_...    # only for embedded checkout</code></pre>
         <li><strong>Get the live signing secret</strong> through a secure channel. Ask Plorea if it differs from the test secret. Both environments can share one.</li>
         <li><strong>Verify every signature.</strong> Never disable verification in production.</li>
         <li><strong>Exclude the path from CSRF protection.</strong> Otherwise every delivery fails with <code>419</code> and nothing reaches your listeners.</li>
-        <li><strong>Store first, then process in a queue.</strong> Plorea does not redeliver a failed delivery. <span class="badge stated">Stated by Plorea</span></li>
+        <li><strong>Store first, then process in a queue.</strong> Plorea does not redeliver a failed delivery. <span class="badge stated">Stated by Plorea</span> Spec 0.89 says it retries; no retry has been seen.</li>
         <li><strong>Deduplicate on <code>eventId</code></strong> from the body.</li>
       </ul>
       <p>See <a href="webhooks.html">Webhooks</a>.</p>

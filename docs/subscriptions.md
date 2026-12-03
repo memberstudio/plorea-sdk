@@ -442,6 +442,9 @@ Read this before building retry logic.
 - No verified API route takes a subscription from `payment_failed` back to
   billing. `PATCH` with `status: active` gives 400 "Cannot change status from
   payment_failed to active" (**Verified** in production, 12–17 October 2026).
+  Spec 0.89 states it works from 0.32.0 with `nextChargeAt` in the same call,
+  plus a settle endpoint the SDK does not wrap yet (**Stated by Plorea**, not
+  re-tested).
   `cancel()` works: the status went to `canceled`, with `nextChargeAt` null and
   `accessEndsAt` null on a subscription that had never been charged
   (**Verified** in production, 2026-10-20). Charges, refunds and webhooks from

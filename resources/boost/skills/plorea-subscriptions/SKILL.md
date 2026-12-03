@@ -178,7 +178,8 @@ the subscription `past_due` (`isPastDue()`): `retryCount` counts the failures,
 `failureReason` holds the provider's message, and `nextChargeAt` moves to the
 retry, so it is not overdue. Do not branch on a failure reason. No verified API
 route takes `payment_failed` back to billing: PATCH `status: active` answers 400
-"Cannot change status from payment_failed to active". `cancel()` works (status
+"Cannot change status from payment_failed to active" (spec 0.89 states it works
+from 0.32.0 with `nextChargeAt` in the same call; not re-tested). `cancel()` works (status
 `canceled`, `accessEndsAt` null if never charged); then create a new
 subscription on the same payment method (see "Moving the billing day"). Other
 ways out are untested: PATCH `amount` + `nextChargeAt`,

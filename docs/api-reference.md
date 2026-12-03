@@ -332,7 +332,7 @@ Helpers: `isActive()`, `isPendingSetup()`, `hasFailed()`, `isCancelled()`, `is(s
 | `$alreadyCancelled` | `bool` — true when the method was already cancelled |
 | `$cancelledAt` | Null on a repeat call |
 | `$updatedAt` | `?CarbonImmutable` |
-| `$adyenTokenDisabled` | `?bool` — the delete also disabled the stored card at Adyen. Test only (**Stated by Plorea** 2026-10-14); null when absent |
+| `$adyenTokenDisabled` | `?bool` — the delete also disabled the stored card at Adyen. Test only (**Stated by Plorea** 2026-10-14); null when absent. Spec 0.89: the `adyen*` name goes after 2026 |
 | `$raw` | `array` |
 
 Helper: `isCancelled()`.

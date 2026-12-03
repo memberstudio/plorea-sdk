@@ -83,6 +83,18 @@ the new payment types need no new dispatch. `subscription.trial_will_end`
 reaches `WebhookReceived` only. Do not add a typed event for it without a
 fixture.
 
+**Spec 0.89 (2026-12-02, Stated by Plorea):** `subscription.trial_will_end` is
+"NOT AVAILABLE": never sent, and its tenant settings have no effect. New
+subscription events, none captured: opt-in `subscription.payment_failed`
+(`attempts`, `maxRetries`, `failureReason`, `lastPaymentReference`),
+`subscription.charge_skipped` (0 kr period) and `subscription.charge_blocked`;
+`subscription.status_changed`; `payment_method.setup_expired` (a setup left in
+`pending_setup` for a day becomes `expired`; `data.setupLinkStatus`:
+`never_opened`, `started`, `completed`, `link_expired`, `unknown`);
+`payment_method.expired`; `receipt.ready`. From 0.89.0, `charge_failed` and
+`payment_failed` may carry `refusalCode` and `actionRequired`. All reach
+`WebhookReceived` only. Same rule: no typed event without a fixture.
+
 Everything else reaches consumers through `WebhookReceived` **only**. The SDK
 does not invent typed events for shapes nobody has seen.
 
@@ -112,7 +124,14 @@ tenant registered against one environment sends nothing at all to the other —
 that is why an earlier run of these captures saw no deliveries. **Stated by
 Plorea 2026-09-21:** a URL per environment is available on request, both
 environments may share one signing secret, and a failed delivery is **never
-redelivered** — so never document a 5xx as a way to get a retry. If deliveries are
+redelivered** — so never document a 5xx as a way to get a retry.
+**Spec 0.89 says otherwise (Stated by Plorea, UNOBSERVED):** "a failed delivery
+retries the whole batch", `X-Plorea-Delivery-Attempt` counts from 1,
+`GET webhooks/deliveries` lists every attempt (with `deadLettered`), and
+`POST webhooks/deliveries/{id}/resend` re-sends the stored payload with the same
+`eventId` plus `redeliver: true` (shared platform key only). Until a retry is
+seen on the wire, keep polling and keep the "never redelivered" guidance in
+consumer docs as the safe default. Deduplicate on the body `eventId`, as now. If deliveries are
 missing, check which URL is registered before suspecting the SDK. The
 lifecycle run below is exactly 3 deliveries.
 

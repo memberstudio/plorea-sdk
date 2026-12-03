@@ -496,7 +496,7 @@ try {
       <div class="callout warning">
         <p class="callout-title">A sibling method can still be charged</p>
         <p>Two payment methods for the same shopper can share one stored card (the same <code>storedPaymentMethodId</code>). A delete cancels only the method you name. In test, the sibling still read <code>active</code> after the delete, and a charge on it was authorised. <span class="badge verified">Verified</span> Production is not observed. To remove a card completely, delete every method that shares its <code>storedPaymentMethodId</code>.</p>
-        <p>Since 2026-10-14, a delete also disables the card at Adyen when no other active method or subscription uses it. The response has <code>adyenTokenDisabled</code>. The PHP SDK reads it as <code>$cancellation-&gt;adyenTokenDisabled</code>. Test only for now. <span class="badge stated">Stated by Plorea</span></p>
+        <p>Since 2026-10-14, a delete also disables the card at Adyen when no other active method or subscription uses it. The response has <code>adyenTokenDisabled</code>. The PHP SDK reads it as <code>$cancellation-&gt;adyenTokenDisabled</code>. Test only for now. <span class="badge stated">Stated by Plorea</span> Spec 0.89 drops "test only" and says the <code>adyen*</code> fields are removed after 2026 in favour of <code>provider*</code> names. <span class="badge stated">Stated by Plorea</span></p>
       </div>
 
       <h2>Test cards</h2>

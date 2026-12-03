@@ -268,6 +268,17 @@
         <li><span class="badge stated">Stated 2026-09-09</span> Four event types exist. Spec 0.31 lists more; see <a href="webhooks.html">Webhooks</a>. Nothing is sent for card setup, cancel or reactivate. Plorea said the same of a failed scheduled charge, but see below.</li>
       </ul>
 
+      <h2 id="spec-0-89">Spec 0.89, December 2026</h2>
+      <p><span class="badge stated">Stated by Plorea</span> Plorea's public docs describe API 0.89.0. The spec marks when each change came. Several changes explain what we saw earlier. We keep our observations and add the claims next to them. Nothing below is re-tested.</p>
+      <ul>
+        <li><strong>Idempotency.</strong> The subscription charge honours <code>Idempotency-Key</code> from 0.36.0. Before 0.36, "every repeat still wrote its own charge row and moved nextChargeAt forward again". That matches <a href="#idempotency-key-not-honoured">our test of 2026-11-09</a>.</li>
+        <li><strong>Paid-period dates.</strong> A <code>nextChargeAt</code> inside a paid period "used to be accepted and the charge was then skipped". It now gives <code>409</code> with <code>paidUntil</code>. That likely explains the uncharged moved dates under <a href="wishlist.html#charge-after-resume">charge after resume</a>.</li>
+        <li><strong>Out of <code>payment_failed</code>.</strong> From 0.32.0, <code>PATCH status: "active"</code> with <code>nextChargeAt</code> works, and the settle endpoint ties a payment link to a failed charge. Our <code>400</code> of October predates 0.32. One spec field still says to call reactivate.</li>
+        <li><strong>Trial, anchor and proration.</strong> Opt-in per tenant from 0.85.0. Without the switch they give <code>400</code>. That matches <a href="#trial-anchor-proration-ignored">our test of 2026-11-09</a>, which predates the switch.</li>
+        <li><strong>Webhooks.</strong> A failed delivery retries its batch, and a deliveries log exists. This contradicts what Plorea told us on 2026-09-21. No retry has been seen on the wire. Keep polling.</li>
+        <li><strong><code>subscription.trial_will_end</code></strong> is not available and never sent.</li>
+      </ul>
+
       <h2 id="api-0-31">API 0.31, November 2026</h2>
       <p>OpenAPI 0.31.0 is the first spec we checked line by line against test. Where the spec and the wire differ, these notes follow the wire.</p>
 

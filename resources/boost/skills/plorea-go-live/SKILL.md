@@ -16,7 +16,7 @@ Walk this list and report each item as done, missing, or not applicable. Most it
 
 ## Webhooks
 - Production URL registered with Plorea (manual; ask for a separate URL per environment) and the production secret in `PLOREA_WEBHOOK_SECRET` — confirm with Plorea whether it differs from test.
-- Plorea does **not** redeliver a failed webhook. Persist each delivery before processing; a `500` loses the event.
+- Plorea does **not** redeliver a failed webhook. Persist each delivery before processing; a `500` loses the event. (Spec 0.89 states retries; none seen, so keep this.)
 - `PLOREA_WEBHOOK_VERIFY` true/unset. `false` lets anyone post fake events.
 - Webhook path excluded from CSRF, or every delivery is a 419.
 - Listeners queued, deduplicating on `$event->eventId` (not the header), re-fetching state rather than trusting payloads.
