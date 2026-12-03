@@ -10,6 +10,11 @@ All notable changes to `memberflow/plorea` will be documented in this file.
   `Idempotency-Key` header) and `allowEarlyCharge:` (sent as
   `allowEarlyCharge: true`). Both are off by default: a call without them
   sends exactly what it sent before. Neither is captured against Plorea yet.
+- `payments()->refund()` takes `idempotencyKey:` too. Per the spec, a refund
+  without a key is new on every call. Not captured.
+- Both methods check the key before they send anything: 1 to 128 printable
+  ASCII characters without spaces (the spec's limit is 128). Otherwise they
+  throw `InvalidArgumentException`.
 - `RecordedRequest::$headers` and `header()`, so a test can assert the key.
 
 ### Changed
@@ -19,6 +24,8 @@ All notable changes to `memberflow/plorea` will be documented in this file.
   overrides `FakeClient::post()`, must add it. Callers are not affected.
 - **Breaking for subclasses:** a class that overrides
   `SubscriptionResource::charge()` must add the two new parameters.
+  A class that overrides `PaymentResource::refund()` must add
+  `?string $idempotencyKey = null`.
 - `PloreaClient::post()` refuses an extra header that names one the client
   sets itself (`Authorization`, `X-Environment`, `Content-Type`, `Accept`).
 - A transport error redacts `Idempotency-Key` from the wrapped request.
@@ -53,8 +60,8 @@ All notable changes to `memberflow/plorea` will be documented in this file.
   charge is `409` (before, Adyen refused it and the status still read
   `cancelled`).
 - `refunded`, `refund_failed` and `cancelled` are now observed statuses.
-- The `Idempotency-Key` header does not work in test. The SDK does not send
-  it.
+- The `Idempotency-Key` header did not work in test: three charges with one
+  key made three charges. The SDK sends it only when you pass a key.
 - `trialDays`, `billingAnchor` and `proration` were ignored in test. The SDK
   does not send them.
 - A payment link with a `shopperReference` gets Adyen error `702` on its
@@ -64,6 +71,16 @@ All notable changes to `memberflow/plorea` will be documented in this file.
 - A live subscription for a merchant without a store was never charged.
 - The spec lists more `payment.*` webhook types; all raise
   `PaymentStatusUpdated`. None of the new ones is captured.
+
+### Docs (Plorea field notes, 2026-11-17)
+
+- `merchantOrgNr` is the platform's own only when the platform issues the
+  invoice. Without it, the payment settles to the tenant's default store
+  (stated by Plorea).
+- A varying amount on a fixed schedule is `Subscription`. There is no safe
+  pattern yet for charging it by hand: the scheduler question is open.
+- Self-service allowed origins, wallets, and the spec's revive and settle
+  routes, each marked with its evidence level.
 
 ## v0.7.0 - 2026-11-19
 
@@ -96,32 +113,6 @@ All notable changes to `memberflow/plorea` will be documented in this file.
   webhook route inside PHP, so the real signature check and the app's
   listeners run. Nothing goes over the network. It refuses in production and
   in live.
-- `subscriptions()->charge(..., idempotencyKey:)` and
-  `payments()->refund(..., idempotencyKey:)` send the `Idempotency-Key` header
-  (OpenAPI 0.36.0+). The SDK throws `InvalidArgumentException` for an empty
-  key or a key over 128 characters. The replay and the 409 answers are in the
-  spec but not observed. See `docs/errors.md#retries-and-idempotency`.
-- `RecordedRequest::$headers` and `RecordedRequest::header($name)` to assert
-  headers in tests.
-
-### Changed (breaking for custom clients)
-
-- `Contracts\Client::post()` takes a third parameter,
-  `array $headers = []`. A class that implements `Client`, or extends
-  `FakeClient` and overrides `post()`, must add it, or PHP gives a fatal
-  error when the class loads. Migration:
-  `public function post(string $uri, array $payload = [], array $headers = []): array`.
-  Callers are not affected.
-
-### Docs (Plorea field notes, 2026-11-17)
-
-- `merchantOrgNr` is the platform's own when the platform issues the invoice.
-  Without it, the payment settles to the tenant's default store (stated by
-  Plorea).
-- A varying amount on a fixed schedule is `Subscription`. There is no safe
-  pattern yet for charging it by hand: the scheduler question is open.
-- `refusalReason`, self-service allowed origins, wallets, and the spec's
-  revive and settle routes, each marked with its evidence level.
 
 ### Fixed
 
