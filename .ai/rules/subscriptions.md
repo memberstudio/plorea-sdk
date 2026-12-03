@@ -397,8 +397,8 @@ to it, and do not change SDK behaviour until a capture exists.
 - **`payment_failed` → `active` (0.32.0).** `PATCH status: active` with
   `nextChargeAt` in the same call revives it and clears `retryCount` and
   `failureReason`. Our 400 (Sentry, 12–17 October) predates 0.32. Before
-  0.32 a revived subscription kept its `retryCount`, so the next failure went
-  straight to `payment_failed`. The spec contradicts itself once: the
+  0.32 a revived subscription kept its `retryCount`; with `maxRetries` 3 and
+  `retryCount` 2, the next failure went straight to `payment_failed`. The spec contradicts itself once: the
   `paymentMethodId` field still says "call reactivate" for `payment_failed`.
 - **Settle a failed charge (0.32.0).** `POST
   subscriptions/{id}/charges/{chargeId}/settle {paymentId}` ties a payment made
@@ -422,7 +422,10 @@ to it, and do not change SDK behaviour until a capture exists.
   settled period it charges the *next* period in advance. It does not repeat
   the period just paid. A 0 amount answers 200 `status: skipped_zero` (final,
   no psp). Opt-in `refuseChargeBeforePeriod` adds 409 "The period has not
-  begun" unless `allowEarlyCharge`.
+  begun" unless `allowEarlyCharge`. **Consequence for proration:** a
+  manual charge for an upgrade difference moves `nextChargeAt` one interval
+  (VERIFIED 2026-11-09: three charges, three months), so it can stand in for
+  the next renewal. The docs warn about it; no verified one-off charge exists.
 - **The moved-date mystery (OPEN item under Native pause).** The 409
   `paidUntil` text says a `nextChargeAt` inside the paid period "used to be
   accepted and the charge was then skipped, so the call answered 200 and no
@@ -442,12 +445,14 @@ to it, and do not change SDK behaviour until a capture exists.
   `hasMore` / `nextCursor`, **only when Plorea switches it on per tenant**;
   off, `limit` is ignored. Omitting `limit` returns every row. The
   `externalId` form never pages; `tenantId` now narrows it (keep the client
-  filter anyway). `?customerId=` → 400. A tenant key decides the environment.
+  filter anyway). `?customerId=` → 400, unless Plorea sets
+  `CUSTOMER_ID_FILTER_ENABLED`, which makes it a real filter. A tenant key decides the environment.
   Charges: "all recorded charges, newest first", no paging. Keep sorting by
   `createdAt`: a live read was out of order.
 - **`billingAnchor` / `proration` / `trialDays`** (0.85.0): opt-in per tenant
   and environment; without the switch they are 400 (we saw them ignored on
-  2026-11-09). Create only, month or year interval, needs a trial. Stub under
+  2026-11-09, which contradicts "refused for everyone"
+  before the switch). Create only, month or year interval, needs a trial. Stub under
   NOK 10 → `skipped_too_small`. Does not move an existing subscription.
 - **Payment method delete.** The spec states the delete disables the provider
   token in general (no "test only"). The `adyen*` response fields "stay in

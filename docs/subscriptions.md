@@ -85,7 +85,8 @@ own. Name and email are optional and used for KYC communication.
   See [Merchants and KYC](merchants.md).
 - **Not supported:** API 0.31 lists `trialDays`, `billingAnchor` and
   `proration` on create. Test ignored all three (2026-11-09). The SDK does not
-  send them.
+  send them. Spec 0.89 says they are opt-in per tenant from 0.85.0 and give
+  400 without the switch (**Stated by Plorea**, not re-tested).
 - **Stated by Plorea:** a stored payment method belongs to the shopper, not to
   a company, so one `pm_...` can back subscriptions for different companies
   under the same tenant.

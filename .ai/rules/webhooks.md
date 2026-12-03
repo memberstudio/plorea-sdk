@@ -88,11 +88,14 @@ fixture.
 subscription events, none captured: opt-in `subscription.payment_failed`
 (`attempts`, `maxRetries`, `failureReason`, `lastPaymentReference`),
 `subscription.charge_skipped` (0 kr period) and `subscription.charge_blocked`;
-`subscription.status_changed`; `payment_method.setup_expired` (a setup left in
-`pending_setup` for a day becomes `expired`; `data.setupLinkStatus`:
+`payment_method.setup_expired` (off by default per tenant and environment, and
+only setups created after the switch; a setup left in `pending_setup` for a
+day becomes `expired`; `data.setupLinkStatus`:
 `never_opened`, `started`, `completed`, `link_expired`, `unknown`);
 `payment_method.expired`; `receipt.ready`. From 0.89.0, `charge_failed` and
-`payment_failed` may carry `refusalCode` and `actionRequired`. All reach
+`payment_failed` may carry `refusalCode` and `actionRequired`, when enabled for
+the tenant. `subscription.status_changed` is a history record (settle writes
+it), not a webhook. All reach
 `WebhookReceived` only. Same rule: no typed event without a fixture.
 
 Everything else reaches consumers through `WebhookReceived` **only**. The SDK

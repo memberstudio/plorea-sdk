@@ -29,7 +29,8 @@ is something that has either failed silently or cost real money when missed.
       test secret — the two environments can share one.
 - [ ] **No redelivery.** Plorea does not retry a failed delivery (stated
       2026-09-21). Persist each delivery before processing it and run the
-      polling backstop on a schedule.
+      polling backstop on a schedule. Spec 0.89 (2026-12-02) says a failed
+      delivery is retried; no retry has been seen, so keep the backstop.
 - [ ] **`PLOREA_WEBHOOK_VERIFY=true`**, or unset. `false` is a staging escape
       hatch; in production it lets anyone post fake events.
 - [ ] **The webhook path excluded from CSRF.** Otherwise every delivery gets a

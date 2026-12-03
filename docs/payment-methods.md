@@ -176,8 +176,9 @@ try {
   disables the card at Adyen when no other active method or subscription uses
   it. A shared card stays until every method that uses it is deleted. The
   response has `adyenTokenDisabled` (`$cancellation->adyenTokenDisabled`). Live follows later. Stated by Plorea, not
-  tested by us. In live, the card at Adyen still stays active. Spec 0.89 says
-  the `adyen*` fields are removed after 2026 in favour of `provider*` names;
+  tested by us. In live, the card at Adyen still stays active. Spec 0.89
+  states the delete disables the provider token with no "test only" (**Stated
+  by Plorea**; live is unobserved). It also says the `adyen*` fields are removed after 2026 in favour of `provider*` names;
   the SDK still reads `adyenTokenDisabled`.
 - **It cannot be reused.** Creating a subscription on it is a 400, "Payment
   method is not active".
