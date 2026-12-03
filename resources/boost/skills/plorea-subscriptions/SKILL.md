@@ -172,10 +172,12 @@ No new consent is needed. The new subscription has a new id: store it in place
 of the old one. Verified in test 2026-10-20: the first charge came about 5
 minutes after the trial end, and `nextChargeAt` then kept the chosen day.
 
-## 4. Reconciliation: the only way to see a failure
+## 4. Reconciliation: the only reliable way to see a failure
 
-Nothing is emitted for a **failed** scheduled charge, a cancel, a reactivate or
-card setup. Schedule a job, per billed entity:
+A failed scheduled charge emits `subscription.charge_failed` →
+`SubscriptionChargeFailed`, one per attempt (seen 2026-10-01 to 2026-10-08).
+A delivery is never retried, so the event can be lost. Nothing is emitted for a
+cancel, a reactivate or card setup. Schedule a job, per billed entity:
 
 ```php
 foreach (Plorea::subscriptions()->needingAttention($externalId) as $subscription) {
