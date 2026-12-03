@@ -156,6 +156,12 @@ test on 2026-11-09 a repeated key created a second row, moved
 `nextChargeAt`, and a reused key with a different amount was booked as
 authorised. The SDK does not send the header.
 
+Spec 0.89 (2026-12-02) states that the subscription charge honours the key
+from 0.36.0: a repeat replays the first answer with `replayed: true`, and a
+different amount gives 409. Without a header, Plorea keys on the subscription
+and its `nextChargeAt`. **Stated by Plorea, not re-tested.** Until it is, the
+table above stands: the SDK sends no key, so a retried `charge()` is unsafe.
+
 For payment links, use `firstOrCreate()` rather than retrying. For anything
 else non-idempotent, fail and reconcile by reading state back.
 

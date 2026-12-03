@@ -332,7 +332,7 @@ Helpers: `isActive()`, `isPendingSetup()`, `hasFailed()`, `isCancelled()`, `is(s
 | `$alreadyCancelled` | `bool` — true when the method was already cancelled |
 | `$cancelledAt` | Null on a repeat call |
 | `$updatedAt` | `?CarbonImmutable` |
-| `$adyenTokenDisabled` | `?bool` — the delete also disabled the stored card at Adyen. Test only (**Stated by Plorea** 2026-10-14); null when absent |
+| `$adyenTokenDisabled` | `?bool` — the delete also disabled the stored card at Adyen. Test only (**Stated by Plorea** 2026-10-14); null when absent. Spec 0.89: the `adyen*` name goes after 2026 |
 | `$raw` | `array` |
 
 Helper: `isCancelled()`.
@@ -357,7 +357,7 @@ Helper: `isCancelled()`.
 | `$quantity`, `$vatRate`, `$vatAmount` | |
 | `$externalId`, `$title`, `$description` | |
 | `$interval` | `?BillingInterval` |
-| `$status` | `active` \| `trialing` \| `past_due` \| `canceled` \| `paused` \| `payment_failed` (seen in production after three failed attempts; `PATCH status: active` is refused, cancel works) |
+| `$status` | `active` \| `trialing` \| `past_due` \| `canceled` \| `paused` \| `payment_failed` (seen in production after three failed attempts; `PATCH status: active` is refused, cancel works; spec 0.89 states PATCH `active` + `nextChargeAt` works from 0.32.0, not re-tested) |
 | `$trialEndsAt`, `$nextChargeAt`, `$lastChargeAt` | `?CarbonImmutable` |
 | `$currentPeriodEnd` | `?CarbonImmutable` — the end of the paid period. Equals `nextChargeAt` on `active`, charged subscriptions; null on `trialing` and `canceled` ones (**Verified** in test 2026-10-14); null until the first charge, and also in the list (stated by Plorea 2026-10-20) |
 | `$lastPaymentReference` | `{subId}-{chgId}` — resolvable as a payment for **manual** charges only |

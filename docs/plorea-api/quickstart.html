@@ -430,7 +430,7 @@ $subscription-&gt;nextChargeAt; // the first charge, which is now</code></pre></
 });
 const subscription = await res.json();</code></pre></div>
       </div>
-      <p>Each scheduled charge sends a <code>subscription.charge_succeeded</code> webhook. A failed scheduled charge moves the subscription to <code>past_due</code> and sends <code>subscription.charge_failed</code>. That event is not in Plorea's catalogue and is not redelivered, so you must also poll. Read <a href="subscriptions.html">Subscriptions</a> and <a href="dunning.html">Failed charges and dunning</a> before you go live.</p>
+      <p>Each scheduled charge sends a <code>subscription.charge_succeeded</code> webhook. A failed scheduled charge moves the subscription to <code>past_due</code> and sends <code>subscription.charge_failed</code>. That event is not in Plorea's catalogue and is not redelivered, so you must also poll. Spec 0.89 says a failed delivery is retried; no retry has been seen. Read <a href="subscriptions.html">Subscriptions</a> and <a href="dunning.html">Failed charges and dunning</a> before you go live.</p>
 
       <h2>What to read next</h2>
       <div class="cards">

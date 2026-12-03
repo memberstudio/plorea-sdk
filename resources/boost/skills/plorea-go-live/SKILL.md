@@ -16,7 +16,9 @@ Walk this list and report each item as done, missing, or not applicable. Most it
 
 ## Webhooks
 - Production URL registered with Plorea (manual; ask for a separate URL per environment) and the production secret in `PLOREA_WEBHOOK_SECRET` — confirm with Plorea whether it differs from test.
-- Plorea does **not** redeliver a failed webhook. Persist each delivery before processing; a `500` loses the event.
+- Plorea does **not** redeliver a failed webhook. Persist each delivery before processing; a `500` loses the event. (Spec 0.89 and a Plorea e-mail state retries; none seen, so keep this.)
+- Allow `POST` on the webhook path in any WAF/bot protection. Plorea has no fixed IP, and a Cloudflare block is a `403` your app never sees.
+- Get one test delivery from Plorea after registering. Plorea does not check the URL or warn you when deliveries fail.
 - `PLOREA_WEBHOOK_VERIFY` true/unset. `false` lets anyone post fake events.
 - Webhook path excluded from CSRF, or every delivery is a 419.
 - Listeners queued, deduplicating on `$event->eventId` (not the header), re-fetching state rather than trusting payloads.

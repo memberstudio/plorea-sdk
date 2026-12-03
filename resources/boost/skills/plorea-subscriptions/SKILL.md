@@ -74,7 +74,8 @@ $membership->update(['plorea_subscription_id' => $subscription->id]);
   A live subscription for a merchant with approved KYC
   but no store was never charged (2026-11-06 to 2026-11-09).
 - **Do not use `trialDays`, `billingAnchor` or `proration`** (API 0.31). Test
-  ignored all three on 2026-11-09; the SDK does not send them.
+  ignored all three on 2026-11-09; the SDK does not send them. Spec 0.89 says
+  they are opt-in per tenant from 0.85.0 (stated by Plorea, not re-tested).
 - **Guard against creating it twice.** Write the local record before calling
   Plorea. If the call times out or the request is repeated, look before you
   create again:
@@ -178,7 +179,8 @@ the subscription `past_due` (`isPastDue()`): `retryCount` counts the failures,
 `failureReason` holds the provider's message, and `nextChargeAt` moves to the
 retry, so it is not overdue. Do not branch on a failure reason. No verified API
 route takes `payment_failed` back to billing: PATCH `status: active` answers 400
-"Cannot change status from payment_failed to active". `cancel()` works (status
+"Cannot change status from payment_failed to active" (spec 0.89 states it works
+from 0.32.0 with `nextChargeAt` in the same call; not re-tested). `cancel()` works (status
 `canceled`, `accessEndsAt` null if never charged); then create a new
 subscription on the same payment method (see "Moving the billing day"). Other
 ways out are untested: PATCH `amount` + `nextChargeAt`,
@@ -224,7 +226,11 @@ Plorea::subscriptions()->update($id)->paymentMethod($newMethod->id)->save(); // 
   stubs: the default fake does not persist subscription PATCH state to reads.
 - Proration is yours to compute. A one-off difference can be taken with a manual
   `charge($id, amount: ..., reason: ...)`; a declined manual charge throws
-  `ChargeFailedException` (402).
+  `ChargeFailedException` (402). **Risk:** a manual charge moves `nextChargeAt`
+  one interval on (three charges moved it three months in test, 2026-11-09),
+  and spec 0.89 says it pays the period `nextChargeAt` points to. A proration
+  charge can therefore stand in for the next renewal. Read `nextChargeAt`
+  after the charge; no verified one-off charge avoids this.
 
 ## Cancelling
 

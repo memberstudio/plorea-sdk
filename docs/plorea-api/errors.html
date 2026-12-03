@@ -188,7 +188,7 @@ try {
 }</code></pre>
 
       <h2 id="retries-and-idempotency">Retries and idempotency</h2>
-      <p>The Plorea API has <strong>no idempotency keys</strong>. Two identical <code>POST /payments/link</code> calls create two payable links. Two identical charge calls bill the card twice. <span class="badge verified">Verified</span> for payment links.</p>
+      <p>The Plorea API has <strong>no idempotency keys</strong>. Two identical <code>POST /payments/link</code> calls create two payable links. Two identical charge calls bill the card twice. <span class="badge verified">Verified</span> for payment links. Spec 0.89 says the subscription charge honours <code>Idempotency-Key</code> from 0.36.0; see <a href="field-notes.html#spec-0-89">Field notes</a>. <span class="badge stated">Stated by Plorea</span></p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Operation</th><th>Safe to retry?</th><th>Why</th></tr></thead>
@@ -197,7 +197,7 @@ try {
             <tr><td><code>POST /payments/refund</code></td><td><strong>Unknown</strong> <span class="badge open">Open question</span></td><td>Plorea has not confirmed that a repeated <code>modificationReference</code> is deduplicated. Read the payment status before any retry. Do not retry automatically.</td></tr>
             <tr><td><code>POST /payments/cancel</code></td><td><strong>Unknown</strong> <span class="badge open">Open question</span></td><td>Same as refund. Check <code>lastCancelReference</code>.</td></tr>
             <tr><td><code>POST /payments/link</code></td><td><strong>No</strong></td><td>A retry can create a second live link for the same reference.</td></tr>
-            <tr><td><code>POST /subscriptions/{id}/charge</code></td><td><strong>No</strong></td><td>No idempotency key. A retry can charge twice.</td></tr>
+            <tr><td><code>POST /subscriptions/{id}/charge</code></td><td><strong>No</strong></td><td>No idempotency key. A retry can charge twice. Spec 0.89 states a key from 0.36.0; not re-tested.</td></tr>
             <tr><td><code>POST /subscriptions</code></td><td><strong>No</strong></td><td>A retry can create two subscriptions. Both can bill the card.</td></tr>
             <tr><td><code>POST /payment-methods/setup</code>, <code>…/setup/session</code></td><td>Mostly harmless</td><td>Creates an extra <code>pending_setup</code> method that nobody completes.</td></tr>
             <tr><td><code>PATCH /subscriptions/{id}</code></td><td>Yes</td><td>Sets absolute values.</td></tr>

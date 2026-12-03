@@ -63,12 +63,15 @@ authenticated with an echoed header. Each request carries:
 | `X-Plorea-Signature-Next` | during a secret rotation only: the same HMAC under the next secret (API 0.31 spec; no rotation observed yet) |
 | `X-Plorea-Delivery-Attempt` | the try number (API 0.31 spec). Not signed: log it, never deduplicate on it |
 
-There is **no** `Authorization` header on a real delivery.
+There is **no** `Authorization` header on a real delivery. Plorea confirmed
+this by e-mail (2026-12-03): it signs every delivery and never sends the secret,
+so it never sends `Authorization: Bearer`.
 
 The middleware verifies the signature against `PLOREA_WEBHOOK_SECRET` with
 `hash_equals`. Requests carrying no signature header fall back to comparing the
 `Authorization` header against the secret verbatim (optionally `Bearer`-prefixed),
-for registrations that use an echoed shared secret instead. **It fails closed**:
+for registrations that use an echoed shared secret instead. Plorea itself does
+not use this path. **It fails closed**:
 with no secret configured, every request is rejected.
 
 **Secret rotation.** A delivery passes when either `X-Plorea-Signature` or
@@ -116,7 +119,7 @@ the list as open.
 | `payment.updated` | `PaymentStatusUpdated` | No — chargebacks and split refunds; `data.status` tells them apart |
 | `subscription.charge_succeeded` | `SubscriptionChargeSucceeded` | Yes |
 | `subscription.charge_failed` | `SubscriptionChargeFailed` | Yes — sent (live events, at the test URL) |
-| `subscription.trial_will_end` | `WebhookReceived` only | No — API 0.31 spec, opt-in per tenant |
+| `subscription.trial_will_end` | `WebhookReceived` only | No — spec 0.89 marks it "NOT AVAILABLE": never sent |
 
 Every `payment.*` type raises `PaymentStatusUpdated`. Do not branch on the type
 alone: read the status from the API.
@@ -314,9 +317,30 @@ The controller always answers `200 [accepted]`, including for unparseable
 payloads. Plorea states (2026-09-21) that a failed delivery is **not
 redelivered**, so answering `500` does not buy you a second attempt — it loses
 the event. Accept the delivery, store it, and retry your own processing from
-what you stored.
+what you stored. Spec 0.89 (2026-12-02) states that a failed delivery retries
+its batch. By e-mail (2026-11-04) Plorea also stated that any non-2xx answer
+counts as a failure and is retried five times, and that it holds undelivered
+events and resends them on request after a fix. No retry has been seen, so keep
+this advice.
 
 Queue anything slow. The route should answer fast; do the work in a job.
+
+## Firewalls, bot protection and silent failures
+
+Stated by Plorea by e-mail, 2026-11-04 and 2026-12-03. Not observed by us.
+
+- Plorea sends from AWS and has **no fixed IP address**. An IP allowlist cannot
+  work. Allow `POST` on the webhook path in your WAF or bot protection instead.
+- A Cloudflare block answers `403` with its own HTML page. The request never
+  reaches your app, so your logs show nothing. Look in the WAF event log,
+  filtered on the webhook path.
+- If your WAF rule should match on a header, Plorea can add a custom header
+  with a value you choose.
+- Plorea does **not** check the URL at registration and does **not** tell you
+  when deliveries fail. One integrator lost 165 deliveries over about 2.5
+  months. Ask Plorea for a test delivery after every registration or URL change.
+- Plorea issues the signing secret through a secure channel, such as a password
+  manager. If you are not sure which secret you hold, ask for a new one.
 
 ## Do not rely on webhooks alone
 

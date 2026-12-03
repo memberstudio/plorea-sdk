@@ -358,7 +358,7 @@ async function firstOrCreate(base, payload, maxAttempts = 10) {
       <p>See <a href="field-notes.html#second-payment-on-a-paid-link">Field notes</a> and <a href="refunds-and-cancellations.html#refund-target">the refund target</a>.</p>
 
       <h2>Reconcile the result</h2>
-      <p>Three signals can tell you about the outcome: the webhook, the customer's return, and your own status poll. They can arrive in any order, and the webhook can be lost. Plorea does not redeliver a failed webhook. <span class="badge stated">Stated by Plorea</span></p>
+      <p>Three signals can tell you about the outcome: the webhook, the customer's return, and your own status poll. They can arrive in any order, and the webhook can be lost. Plorea does not redeliver a failed webhook. <span class="badge stated">Stated by Plorea</span> Spec 0.89 says a failed delivery is retried; no retry has been seen.</p>
       <ol class="steps">
         <li><strong>Treat every signal as a ping.</strong>On any of the three, call <code>GET /payments/status/{reference}</code>.</li>
         <li><strong>Compare the amount.</strong>Check <code>amount</code> and <code>currency</code> against your invoice. Flag a mismatch for manual handling. Do not book it automatically.</li>

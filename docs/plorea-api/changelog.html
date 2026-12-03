@@ -27,6 +27,24 @@
         <span><span class="badge open">Open question</span> Unresolved, or not confirmed by Plorea.</span>
       </div>
 
+      <h2 id="2026-12">December 2026</h2>
+
+      <h3 id="2026-12-03">2026-12-03</h3>
+      <p>Plorea's public docs now describe API 0.89.0. We read it against our field notes. Nothing below is re-tested yet. Each claim carries the badge <span class="badge stated">Stated by Plorea</span>. See <a href="field-notes.html#spec-0-89">Field notes</a>.</p>
+      <ul>
+        <li><strong><code>Idempotency-Key</code> on a subscription charge</strong> is honoured from 0.36.0. A repeat replays the first answer with <code>replayed: true</code>. A different amount gives <code>409</code>. Without a header, the subscription and its <code>nextChargeAt</code> form the key. Our 2026-11-09 test predates this. <span class="badge stated">Stated by Plorea</span></li>
+        <li><strong>Settle a failed charge</strong> with <code>POST /subscriptions/{id}/charges/{chargeId}/settle</code> and a payment link reference (0.32.0). A <code>past_due</code> or <code>payment_failed</code> subscription goes back to <code>active</code>; a paused or cancelled one is left as it is. <span class="badge stated">Stated by Plorea</span></li>
+        <li><strong><code>payment_failed</code> → <code>active</code></strong> with <code>PATCH</code>, when <code>nextChargeAt</code> is in the same call (0.32.0). Retry count and failure reason are cleared. Our <code>400</code> of October predates this. <span class="badge stated">Stated by Plorea</span></li>
+        <li><strong>A <code>nextChargeAt</code> inside a paid period</strong> was once accepted and then skipped. It now gives <code>409</code> with <code>paidUntil</code>. This likely explains <a href="wishlist.html#charge-after-resume">charge after resume</a>. <span class="badge stated">Stated by Plorea</span></li>
+        <li><strong>Webhook retries.</strong> A failed delivery retries its batch. <code>GET /webhooks/deliveries</code> lists attempts. A platform key can resend one, with the same <code>eventId</code> and <code>redeliver: true</code>. <span class="badge stated">Stated by Plorea</span> Unobserved; keep polling.</li>
+        <li><strong>Webhook delivery, by e-mail (2026-11-04 and 2026-12-03).</strong> Any non-2xx is retried five times. Held events are resent on request. Plorea sends from AWS with no fixed IP, so allow the webhook path in your firewall. Plorea does not check the URL at registration and does not alert you to failed deliveries. It never sends <code>Authorization: Bearer</code>. See <a href="webhooks.html">Webhooks</a>. <span class="badge stated">Stated by Plorea</span></li>
+        <li><strong><code>subscription.trial_will_end</code> is not available.</strong> It is never sent. <span class="badge stated">Stated by Plorea</span></li>
+        <li><strong>New opt-in events:</strong> <code>subscription.payment_failed</code>, <code>subscription.charge_skipped</code>, <code>subscription.charge_blocked</code> and <code>payment_method.setup_expired</code>. From 0.89.0, <code>subscription.charge_failed</code> and <code>subscription.payment_failed</code> can carry <code>refusalCode</code> and <code>actionRequired</code>, when enabled for the tenant. <span class="badge stated">Stated by Plorea</span></li>
+        <li><strong>Subscription list paging</strong> with <code>limit</code> and <code>cursor</code>, switched on per tenant. Off by default. <span class="badge stated">Stated by Plorea</span></li>
+        <li><strong><code>billingAnchor</code>, <code>proration</code> and <code>trialDays</code></strong> are opt-in per tenant from 0.85.0. Without the switch they give <code>400</code>. <span class="badge stated">Stated by Plorea</span></li>
+        <li><strong>The <code>adyen*</code> fields</strong> on a payment method delete are removed after 2026. Read the <code>provider*</code> names. <span class="badge stated">Stated by Plorea</span></li>
+      </ul>
+
       <h2 id="2026-11">November 2026</h2>
 
       <h3 id="2026-11-09">2026-11-09</h3>

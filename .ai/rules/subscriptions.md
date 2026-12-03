@@ -135,6 +135,8 @@ whether a non-nine-digit value is rejected. The fake does not model either.
   method using it is deleted. The response has `adyenTokenDisabled`
   (`PaymentMethodCancellation::$adyenTokenDisabled`, null when absent). Live
   follows later; until Plorea confirms live, assume live still keeps the card.
+  Spec 0.89 drops "test only" and says the `adyen*` fields are removed after
+  2026 in favour of `provider*` names. See "Spec 0.89" below.
 - The cancelled method stays readable, card and stored id included. The read
   has no `cancelledAt`; the delete response does.
 - A bare 404 `{"message":"Not Found"}` is API Gateway's "no such route" (seen
@@ -224,7 +226,9 @@ reset (9 October, on request) gave `active` / `retryCount` 0, charged **at
 once**, and set `nextChargeAt` one interval after the **new** charge time, so
 the billing anchor moved (a monthly cycle on the 8th moved to the 9th). No API
 does that; persist your own period boundary if the anchor matters. Never document any route out of
-`payment_failed` as working. The overdue test
+`payment_failed` as working **or verified**. Spec 0.89 states two routes from
+0.32.0 (PATCH `active` + `nextChargeAt`, and settle); document them only with
+the Stated by Plorea badge until one is observed — see "Spec 0.89" below. The overdue test
 stays **on purpose**, for a cycle that stalls without any failure status;
 `nextChargeAt` is captured. The scheduler charges within
 minutes of a natural due time (seconds in test, up to ~25 min in production) and moves the date forward as it does, so a date still
@@ -260,6 +264,9 @@ goes through it. **Do not remove that filter** when Plorea fixes the bug: it
 costs nothing and a regression would bill-flag other customers.
 
 ## Neither list endpoint has been seen to paginate — OPEN, probed 2026-09-10
+
+Spec 0.89 states opt-in paging on the `tenantId` form (see "Spec 0.89" below).
+Not observed; the SDK still sends no paging parameters.
 
 `GET subscriptions` → `{count, items}` plus an echo of the filter you queried
 by (`externalId` or `tenantId`); `GET subscriptions/{id}/charges` →
@@ -354,6 +361,9 @@ and `resume($id, $nextChargeAt)`, or builder `pause()` / `resumeAt()` /
   is charged in the next run. Do not rely on moving the date of an active
   subscription until a charge on a moved date is observed. Changing `amount`
   and `nextChargeAt` in one update is unverified.
+- **Likely explained by spec 0.89** (Stated by Plorea, not confirmed): a date
+  inside the paid period used to be accepted and then skipped. It is a 409
+  with `paidUntil` now. See "Spec 0.89" below.
 
 Persist the original boundary before the provider clears it. In-flight charges,
 retry cancellation, pausing `past_due`, later billing anchors and combined
@@ -374,3 +384,84 @@ resume is safe after the scheduler has advanced the date.
   present** to `NextChargeInPaidPeriodException`; any other 409 stays a plain
   `RequestException`. `allowEarlyCharge()` sends `allowEarlyCharge: true`.
   Replace the constructed test body with a fixture once a 409 is captured.
+
+## Spec 0.89 (published 2026-12-02) — Stated by Plorea, NOT re-observed
+
+Plorea's docs site (`docs.plorea.no`, "Done Pay") now serves OpenAPI 0.89.0.
+No copy of 0.31 exists to diff against, so the items below come from the
+version markers inside 0.89 ("New in 0.32.0", "from 0.36.0", …). **Every item
+is Stated by Plorea.** Where it contradicts a VERIFIED observation above, the
+observation predates the stated fix. Keep the observation, add the claim next
+to it, and do not change SDK behaviour until a capture exists.
+
+- **`payment_failed` → `active` (0.32.0).** `PATCH status: active` with
+  `nextChargeAt` in the same call revives it and clears `retryCount` and
+  `failureReason`. Our 400 (Sentry, 12–17 October) predates 0.32. Before
+  0.32 a revived subscription kept its `retryCount`; with `maxRetries` 3 and
+  `retryCount` 2, the next failure went straight to `payment_failed`. The spec contradicts itself once: the
+  `paymentMethodId` field still says "call reactivate" for `payment_failed`.
+- **Settle a failed charge (0.32.0).** `POST
+  subscriptions/{id}/charges/{chargeId}/settle {paymentId}` ties a payment made
+  elsewhere (a payment link `reference`) to a failed charge. The charge stays
+  `failed` and gains `settledBy` / `settledAt`. The subscription goes
+  `past_due` / `payment_failed` → `active`, `retryCount` 0, `nextChargeAt` =
+  next calendar slot after now (the billing day holds). Keyed on `chargeId`:
+  the same `paymentId` again is 200 `idempotent: true`. 409 cases: settled by
+  another payment, charge not failed (`settleableStatuses`), payment not paid
+  or refunded, currency mismatch, not enough left (`remaining`), concurrent
+  change. No webhook. **The SDK has no method for it.**
+- **`Idempotency-Key` on charge (0.36.0).** Same key + same amount replays the
+  first answer with `replayed: true` (201, 402 or 502 as it was), no row
+  written. Same key + other amount → 409. First call still running → 409.
+  Without a key, the key is subscription + `nextChargeAt`, so a manual charge
+  and the scheduler on the same period are one charge. Before 0.36 every
+  repeat wrote a row and moved `nextChargeAt`: exactly what we saw on
+  2026-11-09 (field notes). Only charge and `POST payments/refund` take the
+  header. **The SDK sends none.**
+- **Manual charge = the period `nextChargeAt` points to.** Right after a
+  settled period it charges the *next* period in advance. It does not repeat
+  the period just paid. A 0 amount answers 200 `status: skipped_zero` (final,
+  no psp). Opt-in `refuseChargeBeforePeriod` adds 409 "The period has not
+  begun" unless `allowEarlyCharge`. **Consequence for proration:** a
+  manual charge for an upgrade difference moves `nextChargeAt` one interval
+  (VERIFIED 2026-11-09: three charges, three months), so it can stand in for
+  the next renewal. The docs warn about it; no verified one-off charge exists.
+- **The moved-date mystery (OPEN item under Native pause).** The 409
+  `paidUntil` text says a `nextChargeAt` inside the paid period "used to be
+  accepted and the charge was then skipped, so the call answered 200 and no
+  charge ever came." That is the likely cause of our uncharged moved dates.
+  Not confirmed against our test subscriptions.
+- **PATCH 409 has three cases**, told apart by `error`: paid period
+  (`paidUntil`, mapped to `NextChargeInPaidPeriodException`); "A charge is in
+  flight on this subscription" (`chargeLockedAt`, `retryAfterSeconds` 30;
+  blocks `amount`, `nextChargeAt` and pause only); stored customer incomplete
+  (`details`). The last two stay a plain `RequestException`.
+- **402 / 502 / 422 on charge.** 402 also covers provider `errorType:
+  validation` (live from 0.74.0). 502 = `errorType` `security` or
+  `configuration`: Plorea's own fault, not the card. 422 = merchant has no
+  store, or no live card method on it (matches the 2026-11 uncharged live
+  subscription).
+- **List.** The `tenantId` form takes `limit` 1–1000 / `cursor` and returns
+  `hasMore` / `nextCursor`, **only when Plorea switches it on per tenant**;
+  off, `limit` is ignored. Omitting `limit` returns every row. The
+  `externalId` form never pages; `tenantId` now narrows it (keep the client
+  filter anyway). `?customerId=` → 400, unless Plorea sets
+  `CUSTOMER_ID_FILTER_ENABLED`, which makes it a real filter. A tenant key decides the environment.
+  Charges: "all recorded charges, newest first", no paging. Keep sorting by
+  `createdAt`: a live read was out of order.
+- **`billingAnchor` / `proration` / `trialDays`** (0.85.0): opt-in per tenant
+  and environment; without the switch they are 400 (we saw them ignored on
+  2026-11-09, which contradicts "refused for everyone"
+  before the switch). Create only, month or year interval, needs a trial. Stub under
+  NOK 10 → `skipped_too_small`. Does not move an existing subscription.
+- **Payment method delete.** The spec states the delete disables the provider
+  token in general (no "test only"). The `adyen*` response fields "stay in
+  place through 2026 … and are removed after that. Read the `provider*`
+  names." The exact `provider*` name for `adyenTokenDisabled` is not in the
+  spec. `PaymentMethodCancellation::$adyenTokenDisabled` will read null from
+  2027 until the SDK maps the new name.
+- **Code 38 / `actionRequired` (0.89.0).** With opt-in
+  `authenticationRequired: "await_customer"`, a code-38 refusal sends the
+  subscription straight to `payment_failed` with `actionRequired:
+  "authentication"`. Recovery: the member registers the card again, then PATCH
+  `active`. Not mapped on `Subscription`.

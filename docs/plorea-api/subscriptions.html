@@ -219,7 +219,7 @@ await db.memberships.update(456, { ploreaSubscriptionId: subscription.subscripti
 
       <div class="callout danger">
         <p class="callout-title">Create is not safe to retry</p>
-        <p>Plorea has no idempotency key. If a create call times out and you send it again, you can get two subscriptions that both bill the card. Before you retry, list subscriptions by <code>externalId</code> and check if the first call succeeded. <span class="badge verified">Verified</span> for payment links. See <a href="errors.html">Errors and retries</a>.</p>
+        <p>Plorea has no idempotency key. If a create call times out and you send it again, you can get two subscriptions that both bill the card. Before you retry, list subscriptions by <code>externalId</code> and check if the first call succeeded. <span class="badge verified">Verified</span> for payment links. See <a href="errors.html">Errors and retries</a>. Spec 0.89 still has no key on create.</p>
               <p>With <code>tenantId</code> set, Plorea ignored the <code>externalId</code> filter and returned the whole tenant: 120 rows, 2 of them a match. Without <code>tenantId</code>, the filter worked. <span class="badge verified">Verified 2026-10-20</span> Reported to Plorea. Check <code>externalId</code> on every row you get back. The PHP SDK does this.</p>
       </div>
 
@@ -791,7 +791,7 @@ if (current.status === 'canceled') {
       <p>Use two signals together.</p>
       <ol class="steps">
         <li><strong>Webhook</strong>A scheduled charge sends <code>subscription.charge_succeeded</code> with <code>subscriptionId</code>, <code>externalId</code>, <code>amount</code> and the new <code>nextChargeAt</code>. Extend access to <code>nextChargeAt</code>. A manual charge sent <code>payment.authorised</code> instead. <span class="badge verified">Verified</span> before 2026-10-14. Since 2026-10-14, a manual charge also sends <code>subscription.charge_succeeded</code> or <code>subscription.charge_failed</code> with <code>reason: "manual_charge"</code>. <span class="badge stated">Stated by Plorea</span> Whether <code>payment.authorised</code> still comes is <span class="badge unobserved">Unobserved</span>. Extending access to <code>nextChargeAt</code> stays safe, because the call is idempotent. Check <code>reason</code> before you send a renewal receipt or book a renewal.</li>
-        <li><strong>Polling</strong>Plorea does not redeliver failed webhooks. Run a scheduled job that reads each subscription. Look at it if the status is <code>past_due</code>, or if <code>nextChargeAt</code> is more than an hour in the past and the status is not <code>canceled</code> or <code>paused</code>. See <a href="dunning.html">Failed charges and dunning</a>.</li>
+        <li><strong>Polling</strong>Plorea does not redeliver failed webhooks. Spec 0.89 says it retries; no retry has been seen. Run a scheduled job that reads each subscription. Look at it if the status is <code>past_due</code>, or if <code>nextChargeAt</code> is more than an hour in the past and the status is not <code>canceled</code> or <code>paused</code>. See <a href="dunning.html">Failed charges and dunning</a>.</li>
       </ol>
       <div class="tabs">
         <div class="tab" data-label="PHP SDK"><pre><code class="lang-php">use MemberFlow\Plorea\Events\SubscriptionChargeSucceeded;

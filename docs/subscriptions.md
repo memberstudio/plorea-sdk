@@ -85,7 +85,8 @@ own. Name and email are optional and used for KYC communication.
   See [Merchants and KYC](merchants.md).
 - **Not supported:** API 0.31 lists `trialDays`, `billingAnchor` and
   `proration` on create. Test ignored all three (2026-11-09). The SDK does not
-  send them.
+  send them. Spec 0.89 says they are opt-in per tenant from 0.85.0 and give
+  400 without the switch (**Stated by Plorea**, not re-tested).
 - **Stated by Plorea:** a stored payment method belongs to the shopper, not to
   a company, so one `pm_...` can back subscriptions for different companies
   under the same tenant.
@@ -442,6 +443,9 @@ Read this before building retry logic.
 - No verified API route takes a subscription from `payment_failed` back to
   billing. `PATCH` with `status: active` gives 400 "Cannot change status from
   payment_failed to active" (**Verified** in production, 12–17 October 2026).
+  Spec 0.89 states it works from 0.32.0 with `nextChargeAt` in the same call,
+  plus a settle endpoint the SDK does not wrap yet (**Stated by Plorea**, not
+  re-tested).
   `cancel()` works: the status went to `canceled`, with `nextChargeAt` null and
   `accessEndsAt` null on a subscription that had never been charged
   (**Verified** in production, 2026-10-20). Charges, refunds and webhooks from
