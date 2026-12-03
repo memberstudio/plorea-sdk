@@ -397,7 +397,13 @@ class WebhookTest extends TestCase
             'X-Plorea-Signature-Next' => $this->signatureFor($payload, 'whsec_next'),
         ])->assertOk();
 
-        Event::assertDispatchedTimes(WebhookReceived::class, 2);
+        // A valid next-signature alone is enough, also next to an empty primary header.
+        $this->postJson('/plorea/webhook', $payload, [
+            'X-Plorea-Signature' => '',
+            'X-Plorea-Signature-Next' => $this->signatureFor($payload, 'whsec_next'),
+        ])->assertOk();
+
+        Event::assertDispatchedTimes(WebhookReceived::class, 3);
     }
 
     public function test_it_rejects_a_rotation_delivery_when_neither_header_verifies(): void
@@ -474,11 +480,16 @@ class WebhookTest extends TestCase
     {
         Event::fake([WebhookReceived::class]);
 
-        // Plorea never sends the secret, so the secret in a header proves nothing.
+        // Plorea signs deliveries; an Authorization secret alone must not authenticate a webhook.
         $this->postUnsignedWebhook(['reference' => 'ref-1'], 'whsec_test')->assertForbidden();
         $this->postUnsignedWebhook(['reference' => 'ref-2'], 'Bearer whsec_test')->assertForbidden();
         $this->postUnsignedWebhook(['reference' => 'ref-3'], 'Bearer wrong-secret')->assertForbidden();
         $this->postUnsignedWebhook(['reference' => 'ref-4'])->assertForbidden();
+        $this->postJson('/plorea/webhook', ['reference' => 'ref-5'], [
+            'X-Plorea-Signature' => '',
+            'X-Plorea-Signature-Next' => '',
+            'Authorization' => 'whsec_test',
+        ])->assertForbidden();
 
         Event::assertNotDispatched(WebhookReceived::class);
     }
