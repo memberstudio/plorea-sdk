@@ -24,8 +24,8 @@ All notable changes to `memberflow/plorea` will be documented in this file.
   `pending` bug until Plorea's fix), which period a manual charge pays, the
   charge lock's scope, the three opt-in subscription webhooks, and
   "Authentication required".
-- Docs: Plorea's answers of 2026-12-02 and 2026-12-04 — no endpoint revives
-  `payment_failed`, a manual charge on a failed period answers the first
+- Docs: Plorea's answers of 2026-12-02 and 2026-12-04 — `reactivate()` does
+  not apply to `payment_failed` (recover with `settleCharge()` or PATCH), a manual charge on a failed period answers the first
   `402`, the early-charge `409` is on in TEST only, the three opt-in events are on, and the
   `failurePolicy`/`periodOverrides`/no-show proposals, marked as not built.
 

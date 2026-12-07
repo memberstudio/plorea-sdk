@@ -310,8 +310,9 @@ class SubscriptionResource extends Resource
      * Reactivate a canceled subscription. In one test (2026-09-09), Plorea
      * recomputed nextChargeAt and did not charge the period already paid
      * during a 10-minute poll. Production is unobserved. Verified only from
-     * canceled. An active subscription is refused with 400; other statuses,
-     * payment_failed included, are untested.
+     * canceled. An active subscription is refused with 400. Plorea stated on
+     * 2026-12-04 that payment_failed is refused with 400 too: recover that
+     * with settleCharge() or a PATCH instead.
      */
     public function reactivate(string $subscriptionId): Subscription
     {

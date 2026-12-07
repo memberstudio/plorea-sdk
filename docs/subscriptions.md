@@ -365,12 +365,13 @@ date.
 
 - The same key with the same amount answers the first call's result again,
   with `replayed: true`. That includes a refusal: a repeat after a `402`
-  answers the same `402` and charges nothing. To try a declined period again,
-  send a new key for that period, for example the period key with an attempt
-  number.
+  answers the same `402` and charges nothing. A new key for the period (for
+  example the period key with an attempt number) is a new request; whether
+  Plorea then sends the card again on a period that already failed is not
+  confirmed (see the 2026-12-04 bullet below).
 - The same key with another amount, or while the first call with the key
-  still runs, answers `409` and charges nothing. The contract defines no body
-  for this `409`.
+  still runs, answers `409` and charges nothing. `error` names the case and
+  the body carries `chargeId` (see [Retries and idempotency](errors.md#retries-and-idempotency)).
 - The charge lock (`409 A charge is in flight on this subscription`) guards
   `PATCH` of `amount`, `nextChargeAt` and pausing only. A manual charge does
   not take it.
@@ -382,8 +383,9 @@ date.
   switch it on in production. A charge that moves `nextChargeAt` a few hours
   ahead and then charges at once is an early charge. Send it with
   `charge(..., allowEarlyCharge: true)`.
-- A manual charge on a **failed** period does not send the card again: it
-  answers the first decline (`402`) (stated by Plorea 2026-12-04).
+- A manual charge on a **failed** period, without your own new key, does not
+  send the card again: it answers the first decline (`402`) (stated by Plorea
+  2026-12-04).
 - There is no per-period amount (`amount` applies to every future period) and
   no route for a one-off charge on a saved card: use a payment link (stated
   2026-12-04).
@@ -524,8 +526,9 @@ period with 3-D Secure (`payments()->link()` or a session), then call
 `settleCharge()` with that payment's reference. Since API 0.89 a
 tenant setting, `authenticationRequired: await_customer`, stops retries at once
 on code 38 and adds `refusalCode` and `actionRequired`; it is off unless you
-ask. Code 38 cannot be triggered in TEST yet: a test hook
-(`metadata.testRefusalCode: "38"`, opt-in per test tenant) is planned.
+ask. To trigger code 38 in TEST, the reference (0.90.0 and later) documents
+`metadata.testRefusalCode: "38"` behind the test tenant's `testRefusalHook`
+setting; live ignores it. Not tried by this SDK.
 
 - A failed scheduler charge emits `subscription.charge_failed` →
   `SubscriptionChargeFailed`, one per attempt (observed 2026-10-01 to
@@ -548,8 +551,9 @@ ask. Code 38 cannot be triggered in TEST yet: a test hook
   not confirmed this as a fixed policy (**Open question**).
 - A retry charges the amount the subscription holds when the retry runs
   (**Stated by Plorea**, 9 October).
-- **Stated by Plorea 2026-12-04:** no endpoint takes a subscription from
-  `payment_failed` back to `active`. `reactivate()` is for `canceled` only.
+- **Stated by Plorea 2026-12-04:** `reactivate()` does not apply to
+  `payment_failed` (400); it is for `canceled` only. No single call revives
+  the subscription.
   After `payment_failed`, `nextChargeAt` is removed and nothing is charged
   until you act. Two ways back: `settleCharge()` after the member paid, or a
   `PATCH` with a new card, `status: active` and a future `nextChargeAt`. The
@@ -570,8 +574,7 @@ ask. Code 38 cannot be triggered in TEST yet: a test hook
 - The OpenAPI spec (0.32.0 and later) documents two routes out of
   `payment_failed`: `PATCH` with `status: active` and a `nextChargeAt`, and
   `POST subscriptions/{id}/charges/{chargeId}/settle` for a charge paid
-  elsewhere. Both are **unobserved** by this SDK, and the SDK has no method for
-  `settle`. The 400 above is the last observed result for the `PATCH`; do not
+  elsewhere (`settleCharge()`). Both are **unobserved** by this SDK. The 400 above is the last observed result for the `PATCH`; do not
   rely on either route until it is verified.
 - Other routes out of `payment_failed` are **untested**. `PATCH` with
   `amount` and `nextChargeAt` was not tried. `resume()` is verified only from

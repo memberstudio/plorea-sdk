@@ -46,7 +46,7 @@ final class DefaultFixtures
             $method === 'PATCH' && preg_match('#^subscriptions/[^/]+$#', $path) === 1 => self::subscription([...$request->data, 'subscriptionId' => basename($path)]),
             $method === 'POST' && str_ends_with($path, '/charge') => self::charge($request),
             $method === 'POST' && preg_match('#^subscriptions/[^/]+/charges/([^/]+)/settle$#', $path, $settled) === 1 => [
-                'subscriptionId' => explode('/', $path)[1], 'chargeId' => $settled[1], 'status' => 'failed',
+                'subscriptionId' => rawurldecode(explode('/', $path)[1]), 'chargeId' => rawurldecode($settled[1]), 'status' => 'failed',
                 'settledBy' => $request->input('paymentId'), 'idempotent' => false,
             ],
             $method === 'GET' && str_ends_with($path, '/charges') => self::chargeList($path, $history),

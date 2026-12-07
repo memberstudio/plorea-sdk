@@ -234,10 +234,9 @@ Stated by Plorea, not observed by this SDK. **Current contract:**
 - `subscription.charge_skipped`, `payment_failed` and `charge_blocked` are on
   for MemberFlow in TEST and production (2026-12-02).
 - The early-charge `409 The period has not begun` (`allowEarlyCharge: true`
-  as the exception) is on in TEST only (2026-12-02). `charge()` sends it
-  with `allowEarlyCharge: true`.
-- No endpoint takes `payment_failed` back to `active`; `reactivate()` answers
-  400 there. Ways back: `settleCharge()`, or `PATCH` with a new card,
+  as the exception) is on in TEST only (2026-12-02). Send it with
+  `charge(..., allowEarlyCharge: true)`.
+- `reactivate()` does not apply to `payment_failed` (400). Ways back: `settleCharge()`, or `PATCH` with a new card,
   `status: active` and a future `nextChargeAt` (still 400 for MemberFlow).
   `nextChargeAt` is removed after `payment_failed`.
 - A manual charge on a failed period answers the first `402` and does not
@@ -253,8 +252,8 @@ Stated by Plorea, not observed by this SDK. **Current contract:**
 events; `periodOverrides` `{periodStart, amount, chargeAt?, reason}`;
 `POST /v1/payment-methods/{id}/charge` for a no-show fee (required
 `Idempotency-Key`, code 38 → `409`); weekly retries of outstanding periods; a
-per-card cap of 10 declines per 30 days. Cards migrated from another provider
-are never used for one-off charges.
+per-card cap of 10 declines per 30 days. Current, not a proposal: cards
+migrated from another provider are never used for one-off charges.
 
 ### ✅📋 0 kr periods, manual charges and SCA — 2026-11-30
 
@@ -854,7 +853,9 @@ Plorea** as a fixed policy (❓ open).
 **📋 Stated by Plorea (9 October):** a retry charges the amount the subscription
 holds when the retry runs.
 
-**No verified API route takes `payment_failed` back to billing.**
+**No verified API route takes `payment_failed` back to billing.** Superseded
+in part by Plorea's statement of 2026-12-04: see "Recovery, early charges and
+proposals" above. The record below is unchanged.
 
 - `PATCH` with `status: active`: 400 "Cannot change status from
   payment_failed to active" (production, 12–17 October 2026).
