@@ -242,6 +242,33 @@ class SubscriptionResource extends Resource
     }
 
     /**
+     * Settle a failed charge with a payment the customer made elsewhere,
+     * for example a 3-D Secure payment link after "Authentication required"
+     * (stated by Plorea 2026-11-30; OpenAPI 0.32.0 and later).
+     *
+     * Plorea's spec: send your own payment's reference as `paymentId`. The
+     * payment must be paid, in the same tenant, environment and currency.
+     * The charge keeps its `failed` status and gains `settledBy` and
+     * `settledAt`. The subscription goes from `past_due` or `payment_failed`
+     * back to `active`, its retry count is reset, and `nextChargeAt` moves
+     * to the next calendar slot after now. `chargeId` is the key: the same
+     * `paymentId` again answers 200 with `idempotent: true`; another payment
+     * on a settled charge answers 409. No webhook is sent.
+     *
+     * Unobserved by this SDK. The response is returned as Plorea sends it,
+     * because no captured fixture types its fields yet.
+     *
+     * @return array<string, mixed>
+     */
+    public function settleCharge(string $subscriptionId, string $chargeId, string $paymentReference): array
+    {
+        return $this->client->post(
+            'subscriptions/'.rawurlencode($subscriptionId).'/charges/'.rawurlencode($chargeId).'/settle',
+            ['paymentId' => $paymentReference],
+        );
+    }
+
+    /**
      * Recorded charges for a subscription, failed attempts included.
      *
      * The order is not reliable: the test capture came back newest first,
