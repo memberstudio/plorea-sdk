@@ -6,6 +6,7 @@ namespace MemberFlow\Plorea\Resources;
 
 use DateTimeInterface;
 use Illuminate\Support\Collection;
+use InvalidArgumentException;
 use MemberFlow\Plorea\Data\Amount;
 use MemberFlow\Plorea\Data\BillingInterval;
 use MemberFlow\Plorea\Data\Subscription;
@@ -13,6 +14,7 @@ use MemberFlow\Plorea\Data\SubscriptionCancellation;
 use MemberFlow\Plorea\Data\SubscriptionCharge;
 use MemberFlow\Plorea\Enums\RecurringType;
 use MemberFlow\Plorea\Exceptions\ChargeFailedException;
+use MemberFlow\Plorea\Http\IdempotencyKey;
 use MemberFlow\Plorea\Pending\PendingSubscription;
 use MemberFlow\Plorea\Pending\PendingSubscriptionUpdate;
 
@@ -201,7 +203,21 @@ class SubscriptionResource extends Resource
      *
      * VAT falls back to the subscription's values when omitted.
      *
+     * $idempotencyKey is sent as the Idempotency-Key header: one key per
+     * intended charge, stable across retries of that charge. Per the OpenAPI
+     * spec (0.36.0 and later), a repeat with the same key and amount answers
+     * the first call's result with `replayed: true` and charges nothing; the
+     * same key with another amount or currency answers 409. Without a key,
+     * the subscription's period is the key. The key did NOT work in test on
+     * 2026-11-09, and the replay and the 409 are not captured since. Until a
+     * capture proves them, a key is no reason to retry, and configured
+     * retries still resend the charge. Read charges() first.
+     *
+     * $allowEarlyCharge sends allowEarlyCharge: true, for a charge before the
+     * period starts (Plorea's announced 409 block; not captured yet).
+     *
      * @throws ChargeFailedException When the charge is declined.
+     * @throws InvalidArgumentException When the key is empty, over 128 characters or not printable ASCII.
      */
     public function charge(
         string $subscriptionId,
@@ -209,6 +225,8 @@ class SubscriptionResource extends Resource
         ?string $reason = null,
         ?float $vatRate = null,
         ?int $vatAmount = null,
+        ?string $idempotencyKey = null,
+        bool $allowEarlyCharge = false,
     ): SubscriptionCharge {
         return SubscriptionCharge::fromArray($this->client->post(
             'subscriptions/'.rawurlencode($subscriptionId).'/charge',
@@ -217,8 +235,37 @@ class SubscriptionResource extends Resource
                 'amount' => $amount?->toArray(),
                 'vatRate' => $vatRate,
                 'vatAmount' => $vatAmount,
+                'allowEarlyCharge' => $allowEarlyCharge ? true : null,
             ]),
+            IdempotencyKey::headers($idempotencyKey),
         ));
+    }
+
+    /**
+     * Settle a failed charge with a payment the customer made elsewhere,
+     * for example a 3-D Secure payment link after "Authentication required"
+     * (stated by Plorea 2026-11-30; OpenAPI 0.32.0 and later).
+     *
+     * Plorea's spec: send your own payment's reference as `paymentId`. The
+     * payment must be paid, in the same tenant, environment and currency.
+     * The charge keeps its `failed` status and gains `settledBy` and
+     * `settledAt`. The subscription goes from `past_due` or `payment_failed`
+     * back to `active`, its retry count is reset, and `nextChargeAt` moves
+     * to the next calendar slot after now. `chargeId` is the key: the same
+     * `paymentId` again answers 200 with `idempotent: true`; another payment
+     * on a settled charge answers 409. No webhook is sent.
+     *
+     * Unobserved by this SDK. The response is returned as Plorea sends it,
+     * because no captured fixture types its fields yet.
+     *
+     * @return array<string, mixed>
+     */
+    public function settleCharge(string $subscriptionId, string $chargeId, string $paymentReference): array
+    {
+        return $this->client->post(
+            'subscriptions/'.rawurlencode($subscriptionId).'/charges/'.rawurlencode($chargeId).'/settle',
+            ['paymentId' => $paymentReference],
+        );
     }
 
     /**
@@ -263,8 +310,9 @@ class SubscriptionResource extends Resource
      * Reactivate a canceled subscription. In one test (2026-09-09), Plorea
      * recomputed nextChargeAt and did not charge the period already paid
      * during a 10-minute poll. Production is unobserved. Verified only from
-     * canceled. An active subscription is refused with 400; other statuses,
-     * payment_failed included, are untested.
+     * canceled. An active subscription is refused with 400. Plorea stated on
+     * 2026-12-04 that payment_failed is refused with 400 too: recover that
+     * with settleCharge() or a PATCH instead.
      */
     public function reactivate(string $subscriptionId): Subscription
     {

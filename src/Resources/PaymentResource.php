@@ -9,6 +9,7 @@ use MemberFlow\Plorea\Data\PaymentCancellation;
 use MemberFlow\Plorea\Data\PaymentStatus;
 use MemberFlow\Plorea\Data\Refund;
 use MemberFlow\Plorea\Enums\Environment;
+use MemberFlow\Plorea\Http\IdempotencyKey;
 use MemberFlow\Plorea\Pending\PendingPaymentLink;
 
 class PaymentResource extends Resource
@@ -72,12 +73,21 @@ class PaymentResource extends Resource
      * reference (verified 2026-10-19, test). Its status reports the refund in
      * `refunds` and `refundedTotal`, not in the `lastRefund*` fields.
      *
+     * Send an idempotency key. Per the OpenAPI spec, without one every call
+     * is a new refund, so a double click refunds twice, and the key is scoped
+     * to the payment refunded: the same key on another payment is another
+     * key. Stated by Plorea; not captured by this SDK.
+     *
      * @param  string  $modificationReference  Your unique reference for this refund attempt.
      *                                         A refund above what is left gets 400 with the amounts, raised as
      *                                         RefundAmountExceededException (verified 2026-11-09, test; it was 422
      *                                         before). Read what is left first through status()->refundable.
      * @param  Amount|int|null  $amount  Refund amount in minor units. Refunds the full payment amount when omitted.
      * @param  ?string  $tenantId  Narrows the lookup to one tenant; a payment of another tenant then answers 404.
+     * @param  string|null  $idempotencyKey  Sent as the Idempotency-Key header. At most 128 characters;
+     *                                       stable across retries of the same refund.
+     *
+     * @throws \InvalidArgumentException When the key is empty, over 128 characters or not printable ASCII.
      */
     public function refund(
         string $reference,
@@ -85,6 +95,7 @@ class PaymentResource extends Resource
         Amount|int|null $amount = null,
         ?string $reason = null,
         ?string $tenantId = null,
+        ?string $idempotencyKey = null,
     ): Refund {
         return Refund::fromArray($this->client->post('payments/refund', $this->withoutNulls([
             'reference' => $reference,
@@ -92,7 +103,7 @@ class PaymentResource extends Resource
             'amount' => $amount instanceof Amount ? $amount->value : $amount,
             'reason' => $reason,
             'tenantId' => $tenantId,
-        ])));
+        ]), IdempotencyKey::headers($idempotencyKey)));
     }
 
     /**

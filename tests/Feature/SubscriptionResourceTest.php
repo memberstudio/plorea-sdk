@@ -6,16 +6,22 @@ namespace MemberFlow\Plorea\Tests\Feature;
 
 use DateTimeImmutable;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
+use MemberFlow\Plorea\Contracts\Client;
 use MemberFlow\Plorea\Data\Amount;
 use MemberFlow\Plorea\Data\BillingInterval;
 use MemberFlow\Plorea\Data\Subscription;
+use MemberFlow\Plorea\Events\RequestSent;
+use MemberFlow\Plorea\Events\ResponseReceived;
 use MemberFlow\Plorea\Exceptions\ChargeFailedException;
 use MemberFlow\Plorea\Exceptions\NextChargeInPaidPeriodException;
 use MemberFlow\Plorea\Exceptions\PloreaException;
 use MemberFlow\Plorea\Exceptions\RequestException;
 use MemberFlow\Plorea\Facades\Plorea;
 use MemberFlow\Plorea\Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class SubscriptionResourceTest extends TestCase
 {
@@ -403,6 +409,122 @@ class SubscriptionResourceTest extends TestCase
         Http::assertSent(fn (Request $request): bool => $request->data() === ['reason' => 'extra_seat', 'platform' => 'memberflow']);
     }
 
+    public function test_a_manual_charge_sends_no_idempotency_key_unless_asked(): void
+    {
+        Http::fake(['*' => Http::response(['chargeId' => 'chg_1'], 201)]);
+
+        Plorea::subscriptions()->charge('sub_1', reason: 'extra_seat');
+
+        Http::assertSent(fn (Request $request): bool => ! $request->hasHeader('Idempotency-Key')
+            && ! array_key_exists('allowEarlyCharge', $request->data()));
+    }
+
+    public function test_a_manual_charge_sends_the_idempotency_key_as_a_header(): void
+    {
+        Http::fake(['*' => Http::response(['chargeId' => 'chg_1'], 201)]);
+
+        Plorea::subscriptions()->charge('sub_1', Amount::nok(19900), idempotencyKey: 'sub_1:2026-12-01');
+
+        Http::assertSent(fn (Request $request): bool => $request->header('Idempotency-Key') === ['sub_1:2026-12-01']
+            && count($request->header('Authorization')) === 1
+            && $request->header('X-Environment') === ['test']
+            && $request->header('Content-Type') === ['application/json']
+            && $request->data() === ['amount' => ['value' => 19900, 'currency' => 'NOK'], 'platform' => 'memberflow']);
+    }
+
+    public function test_a_manual_charge_sends_allow_early_charge_in_the_body(): void
+    {
+        Http::fake(['*' => Http::response(['chargeId' => 'chg_1'], 201)]);
+
+        Plorea::subscriptions()->charge('sub_1', allowEarlyCharge: true);
+
+        Http::assertSent(fn (Request $request): bool => $request->data() === ['allowEarlyCharge' => true, 'platform' => 'memberflow']);
+    }
+
+    #[DataProvider('invalidIdempotencyKeys')]
+    public function test_a_manual_charge_refuses_an_unusable_idempotency_key(string $key): void
+    {
+        Http::fake();
+
+        try {
+            Plorea::subscriptions()->charge('sub_1', idempotencyKey: $key);
+            $this->fail('The key was accepted.');
+        } catch (InvalidArgumentException) {
+            Http::assertNothingSent();
+        }
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function invalidIdempotencyKeys(): array
+    {
+        return [
+            'empty' => [''],
+            'space' => ['sub 1'],
+            'line break' => ["sub_1\r\nX-Injected: 1"],
+            'non-ASCII' => ['sub_1:æ'],
+            '129 characters' => [str_repeat('a', 129)],
+        ];
+    }
+
+    #[DataProvider('refusedExtraHeaders')]
+    public function test_the_client_refuses_an_extra_header_it_cannot_send_safely(string $name, string $value): void
+    {
+        Http::fake();
+
+        try {
+            app(Client::class)->post('subscriptions/sub_1/charge', [], [$name => $value]);
+            $this->fail('The header was accepted.');
+        } catch (InvalidArgumentException) {
+            Http::assertNothingSent();
+        }
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function refusedExtraHeaders(): array
+    {
+        return [
+            'the API key' => ['Authorization', 'Bearer plr_other'],
+            'the API key, lower case' => ['authorization', 'Bearer plr_other'],
+            'the environment' => ['x-environment', 'live'],
+            'the content type' => ['Content-Type', 'text/plain'],
+            'the accept header' => ['Accept', 'text/html'],
+            'a name with a space' => ['X Bad', '1'],
+            'a value with a line break' => ['X-Extra', "1\r\nAuthorization: Bearer plr_other"],
+        ];
+    }
+
+    /**
+     * The key is unproven on Plorea's side, so it changes nothing here: with
+     * retries configured, the same charge goes out again.
+     */
+    public function test_the_idempotency_key_does_not_stop_a_configured_retry(): void
+    {
+        config()->set('plorea.http.retry', ['times' => 2, 'sleep' => 0]);
+        Http::fake(['*' => Http::response(['error' => 'boom'], 500)]);
+
+        try {
+            Plorea::subscriptions()->charge('sub_1', idempotencyKey: 'sub_1:2026-12-01');
+            $this->fail('The 500 did not throw.');
+        } catch (RequestException) {
+            Http::assertSentCount(2);
+        }
+    }
+
+    public function test_the_sdk_request_events_do_not_carry_the_idempotency_header(): void
+    {
+        Http::fake(['*' => Http::response(['chargeId' => 'chg_1'], 201)]);
+        Event::fake([RequestSent::class, ResponseReceived::class]);
+
+        Plorea::subscriptions()->charge('sub_1', idempotencyKey: 'sub_1:2026-12-01');
+
+        Event::assertDispatched(RequestSent::class, fn (RequestSent $event): bool => ! str_contains((string) json_encode($event), '2026-12-01'));
+        Event::assertDispatched(ResponseReceived::class, fn (ResponseReceived $event): bool => ! str_contains((string) json_encode($event), '2026-12-01'));
+    }
+
     public function test_a_declined_charge_throws_a_charge_failed_exception(): void
     {
         Http::fake([
@@ -473,5 +595,22 @@ class SubscriptionResourceTest extends TestCase
 
         Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/cancel')
             && $request->data() === ['reason' => 'customer_requested', 'platform' => 'memberflow']);
+    }
+
+    public function test_it_settles_a_failed_charge_with_a_payment_made_elsewhere(): void
+    {
+        Http::fake([
+            'payments.plorea.no/subscriptions/sub_1/charges/chg_9/settle' => Http::response([
+                'chargeId' => 'chg_9', 'status' => 'failed', 'settledBy' => 'link-42', 'idempotent' => true,
+            ]),
+        ]);
+
+        $settled = Plorea::subscriptions()->settleCharge('sub_1', 'chg_9', 'link-42');
+
+        $sent = Http::recorded()[0][0];
+        $this->assertSame('POST', $sent->method());
+        $this->assertSame(['paymentId' => 'link-42'], array_intersect_key($sent->data(), ['paymentId' => true]));
+        $this->assertFalse($sent->hasHeader('Idempotency-Key'));
+        $this->assertTrue($settled['idempotent']);
     }
 }

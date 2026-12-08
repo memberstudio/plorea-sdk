@@ -352,6 +352,103 @@ $charge->reference;   // "sub_…-chg_…"
 Note the two-level answer: `status` describes Plorea's acceptance of the
 request, `resultCode` is the acquirer's. Read `resultCode` for the money.
 
+Pass `idempotencyKey:` whenever a retry is possible. See
+[Retries and idempotency](errors.md#retries-and-idempotency).
+
+**Which period a manual charge pays** (stated by Plorea 2026-11-30, and in
+Plorea's API reference). The call charges the period `nextChargeAt` points to,
+whether or not that period has started. Once a period is settled (charged by
+the schedule, by this call, or settled at 0 kr), `nextChargeAt` has moved one
+interval on, so a new call **without** your own key charges the next period in
+advance. Use one key per period: the subscription ID plus the period's start
+date.
+
+- The same key with the same amount answers the first call's result again,
+  with `replayed: true`. That includes a refusal: a repeat after a `402`
+  answers the same `402` and charges nothing. A new key for the period (for
+  example the period key with an attempt number) is a new request; whether
+  Plorea then sends the card again on a period that already failed is not
+  confirmed (see the 2026-12-04 bullet below).
+- The same key with another amount, or while the first call with the key
+  still runs, answers `409` and charges nothing. `error` names the case and
+  the body carries `chargeId` (see [Retries and idempotency](errors.md#retries-and-idempotency)).
+- The charge lock (`409 A charge is in flight on this subscription`) guards
+  `PATCH` of `amount`, `nextChargeAt` and pausing only. A manual charge does
+  not take it.
+- **Early-charge block: on in TEST since 2026-12-02, off in production**
+  (stated by Plorea; API 0.93 calls the account setting
+  `refuseChargeBeforePeriod`). A manual charge before its period has begun
+  answers `409 The period has not begun`. `allowEarlyCharge: true` in the body
+  is the exception; a PATCH-approved early date is another. You ask Plorea to
+  switch it on in production. A charge that moves `nextChargeAt` a few hours
+  ahead and then charges at once is an early charge. Send it with
+  `charge(..., allowEarlyCharge: true)`.
+- A manual charge on a **failed** period, without your own new key, does not
+  send the card again: it answers the first decline (`402`) (stated by Plorea
+  2026-12-04).
+- There is no per-period amount (`amount` applies to every future period) and
+  no route for a one-off charge on a saved card: use a payment link (stated
+  2026-12-04).
+
+Test on 2026-11-09 did not honour the key. Plorea's reference says repeats
+wrote their own charge row until API 0.36.0. Not re-observed since: keep
+reading `charges()` back before you send again.
+
+### A 0 kr period
+
+A period whose amount is 0 is settled without a charge: nothing goes to the
+payment provider, `nextChargeAt` moves one interval and the subscription reads
+`active` (verified in test 2026-11-30). The charge row's final status is
+`skipped_zero`.
+
+Until Plorea's fix is out (after the 1 December 2026 draws), a 0 kr period the
+**scheduler** settled reads `pending` with reason `zero_amount`, and never
+changes (stated by Plorea 2026-11-30). That row is settled, not open.
+Recognise a 0 kr row by `amount->value === 0` and no `pspReference`. Never read
+`reason`: on a manual 0 kr charge it can be your own text. The row has a
+`reference`, but it was never sent to the payment provider.
+
+### Settle a failed charge paid elsewhere
+
+```php
+Plorea::subscriptions()->settleCharge($subscription->id, $failedCharge->id, $payment->reference);
+```
+
+Use it after "Authentication required": the member pays the period with
+3-D Secure (a payment link or session), and you tie that payment to the
+failed charge. See [The dunning gap](#the-dunning-gap). Unobserved by this
+SDK.
+
+### Varying amounts each period
+
+Card network rules allow a fixed-schedule charge whose amount varies, such as
+a base price plus usage (stated by Plorea, 2026-11-17). Not observed by this SDK.
+
+What is settled:
+
+- Store the card with `RecurringType::Subscription`, not
+  `UnscheduledCardOnFile`.
+- **Consent.** The customer accepted, when the card was stored, that the
+  amount varies.
+- **Advance notice.** Tell the customer the amount before the charge. An
+  invoice or statement sent before the charge is enough.
+
+> [!WARNING]
+> **There is no safe pattern yet.** Do not create an active subscription and
+> also charge it by hand each period. Plorea's scheduler still charges the
+> subscription's fixed `amount` on `nextChargeAt`, so the customer can pay
+> twice. How to stop the scheduler was asked on 2026-11-17 and is not
+> answered. Until Plorea answers, this page documents no pattern.
+
+The amount and the key work together:
+
+- **Your own `idempotencyKey`.** A retry must send the same key and the same
+  amount. The same key with another amount gives `409` and charges nothing
+  (OpenAPI spec, not observed). A `409` is not a payment.
+- **No key.** The period and the amount form the key (stated by Plorea,
+  2026-11-17). A second call in the same period with another amount is a
+  second charge.
+
 ### History
 
 ```php
@@ -418,6 +515,21 @@ not-active payment method return **400**, not 402.
 
 Read this before building retry logic.
 
+**"Authentication required"** (stated by Plorea 2026-11-30, not observed). The
+card issuer can refuse a merchant-initiated charge and ask for strong customer
+authentication (a soft decline, refusal code 38). Today it arrives as an
+ordinary failure: `subscription.charge_failed` with `resultCode` "Refused" and
+`failureReason` "Authentication required"; the subscription goes `past_due`
+and Plorea retries up to three times, which will likely fail the same way. A
+manual charge answers `402`. Bring the customer back at once: they pay the
+period with 3-D Secure (`payments()->link()` or a session), then call
+`settleCharge()` with that payment's reference. Since API 0.89 a
+tenant setting, `authenticationRequired: await_customer`, stops retries at once
+on code 38 and adds `refusalCode` and `actionRequired`; it is off unless you
+ask. To trigger code 38 in TEST, the reference (0.90.0 and later) documents
+`metadata.testRefusalCode: "38"` behind the test tenant's `testRefusalHook`
+setting; live ignores it. Not tried by this SDK.
+
 - A failed scheduler charge emits `subscription.charge_failed` →
   `SubscriptionChargeFailed`, one per attempt (observed 2026-10-01 to
   2026-10-08, though Plorea had said failures were poll-only). A delivery is
@@ -439,6 +551,17 @@ Read this before building retry logic.
   not confirmed this as a fixed policy (**Open question**).
 - A retry charges the amount the subscription holds when the retry runs
   (**Stated by Plorea**, 9 October).
+- **Stated by Plorea 2026-12-04:** `reactivate()` does not apply to
+  `payment_failed` (400); it is for `canceled` only. No single call revives
+  the subscription.
+  After `payment_failed`, `nextChargeAt` is removed and nothing is charged
+  until you act. Two ways back: `settleCharge()` after the member paid, or a
+  `PATCH` with a new card, `status: active` and a future `nextChargeAt`. The
+  `PATCH` still answered 400 for MemberFlow; asked again on 2026-12-05.
+  Recovery starts future billing; it does not collect the missed period. A
+  settlement moves `nextChargeAt` to the first slot after today, so a period
+  that has already begun is skipped, not charged (API 0.93). The bullets
+  below are the earlier record.
 - No verified API route takes a subscription from `payment_failed` back to
   billing. `PATCH` with `status: active` gives 400 "Cannot change status from
   payment_failed to active" (**Verified** in production, 12–17 October 2026).
@@ -448,6 +571,11 @@ Read this before building retry logic.
   that cancel are **unobserved**. To bill the customer again, cancel and create a
   new subscription on the same payment method (see
   [Move the billing day](#move-the-billing-day)).
+- The OpenAPI spec (0.32.0 and later) documents two routes out of
+  `payment_failed`: `PATCH` with `status: active` and a `nextChargeAt`, and
+  `POST subscriptions/{id}/charges/{chargeId}/settle` for a charge paid
+  elsewhere (`settleCharge()`). Both are **unobserved** by this SDK. The 400 above is the last observed result for the `PATCH`; do not
+  rely on either route until it is verified.
 - Other routes out of `payment_failed` are **untested**. `PATCH` with
   `amount` and `nextChargeAt` was not tried. `resume()` is verified only from
   `paused` (an `active` one gives 400, `allowedTransitions: ["paused"]`).

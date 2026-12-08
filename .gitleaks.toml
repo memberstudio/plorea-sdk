@@ -37,3 +37,15 @@ description = "Invented Idempotency-Key example in the first docs commit"
 condition = "AND"
 commits = ["a24d66a665303b388221bbc1db61843220045dcf"]
 paths = ['''^docs/plorea-api/wishlist\.html$''']
+
+# Two invented Idempotency-Key examples in the refund and charge docs, skill
+# and tests (added with the field notes of 2026-11-17). `generic-api-key`
+# reads them as secrets because the name ends in "Key". Only these exact
+# values are dropped, in every commit, so a real value in the same places is
+# still reported.
+[[allowlists]]
+description = "Invented Idempotency-Key examples in docs, skill and tests"
+regexes = [
+    '''^FIN-2026-00123-refund-1$''',
+    '''^sub_test_golden-2026-11$''',
+]

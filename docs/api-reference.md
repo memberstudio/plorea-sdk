@@ -36,7 +36,7 @@ All classes live under `MemberFlow\Plorea\`.
 | --- | --- |
 | `link(string $reference, string $product, Amount $amount, string $returnUrl)` | `PendingPaymentLink` |
 | `status(string $reference, ?string $tenantId = null)` | `Data\PaymentStatus` |
-| `refund(string $reference, string $modificationReference, Amount\|int\|null $amount = null, ?string $reason = null, ?string $tenantId = null)` | `Data\Refund` — throws `RefundAmountExceededException` over the remaining amount |
+| `refund(string $reference, string $modificationReference, Amount\|int\|null $amount = null, ?string $reason = null, ?string $tenantId = null, ?string $idempotencyKey = null)` | `Data\Refund` — throws `RefundAmountExceededException` over the remaining amount |
 | `cancel(string $reference, string $modificationReference)` | `Data\PaymentCancellation` — withdraws an unpaid link; throws `PaymentAlreadyCapturedException` on a captured payment |
 
 `refund()` refunds the full amount when `$amount` is omitted. A partial refund
@@ -62,8 +62,9 @@ works, and a refund on an `authorised` payment stays a refund (verified
 | `resume(string $subscriptionId, DateTimeInterface $nextChargeAt)` | `Data\Subscription` |
 | `forExternalId(string $externalId, ?string $tenantId = null, ?string $status = null)` | `Collection<Data\Subscription>` |
 | `needingAttention(string $externalId, ?string $tenantId = null, int $graceMinutes = 60)` | `Collection<Data\Subscription>` |
-| `charge(string $subscriptionId, ?Amount $amount = null, ?string $reason = null, ?float $vatRate = null, ?int $vatAmount = null)` | `Data\SubscriptionCharge` |
+| `charge(string $subscriptionId, ?Amount $amount = null, ?string $reason = null, ?float $vatRate = null, ?int $vatAmount = null, ?string $idempotencyKey = null, bool $allowEarlyCharge = false)` | `Data\SubscriptionCharge` |
 | `charges(string $subscriptionId)` | `Collection<Data\SubscriptionCharge>` |
+| `settleCharge(string $subscriptionId, string $chargeId, string $paymentReference)` | `array<string, mixed>` — Plorea's answer as sent; a refused settle (`409`) is a plain `RequestException` |
 | `cancel(string $subscriptionId, ?string $reason = null)` | `Data\SubscriptionCancellation` |
 | `reactivate(string $subscriptionId)` | `Data\Subscription` |
 
@@ -475,7 +476,7 @@ The HTTP ones extend `RequestException`, exposing `$status` and `$response`.
 | Class | Purpose |
 | --- | --- |
 | `Testing\FakeClient` | The in-memory client. `stub(array $stubs)` adds stubs |
-| `Testing\RecordedRequest` | `$method`, `$path`, `$data`, `input($key, $default)`, `matches($pattern)` |
+| `Testing\RecordedRequest` | `$method`, `$path`, `$data`, `$headers`, `input($key, $default)`, `header($name)`, `matches($pattern)` |
 | `Testing\DefaultFixtures` | Default responses per route |
 
 See [Testing](testing.md).

@@ -13,6 +13,9 @@ use Throwable;
 
 class ConnectionException extends PloreaException
 {
+    /** The API key, and the idempotency key: it names a subscription and a period. */
+    private const array REDACTED_HEADERS = ['Authorization', 'Idempotency-Key'];
+
     /**
      * Wrap a transport failure, redacting the API key from the chain first.
      */
@@ -66,7 +69,9 @@ class ConnectionException extends PloreaException
     {
         $request = $exception->getRequest();
 
-        if (! $request->hasHeader('Authorization')) {
+        $present = array_filter(self::REDACTED_HEADERS, $request->hasHeader(...));
+
+        if ($present === []) {
             return true;
         }
 
@@ -77,7 +82,11 @@ class ConnectionException extends PloreaException
         }
 
         try {
-            $property->setValue($exception, $request->withHeader('Authorization', '[redacted]'));
+            foreach ($present as $header) {
+                $request = $request->withHeader($header, '[redacted]');
+            }
+
+            $property->setValue($exception, $request);
         } catch (Throwable) {
             return false;
         }

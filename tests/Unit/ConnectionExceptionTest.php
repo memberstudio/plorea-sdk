@@ -42,6 +42,23 @@ class ConnectionExceptionTest extends TestCase
         $this->assertStringNotContainsString('plr_secret_key', serialize($exception));
     }
 
+    public function test_it_redacts_the_idempotency_key_from_the_wrapped_request(): void
+    {
+        $request = $this->outboundRequest()->withHeader('Idempotency-Key', 'sub_1:2026-12-01');
+        $guzzle = new GuzzleConnectException('cURL error 28: timed out', $request);
+
+        $exception = ConnectionException::from(
+            new IlluminateConnectionException($guzzle->getMessage(), 0, $guzzle),
+        );
+
+        $previous = $exception->getPrevious()?->getPrevious();
+
+        $this->assertInstanceOf(NetworkExceptionInterface::class, $previous);
+        $this->assertSame('[redacted]', $previous->getRequest()->getHeaderLine('Idempotency-Key'));
+        $this->assertSame('[redacted]', $previous->getRequest()->getHeaderLine('Authorization'));
+        $this->assertStringNotContainsString('2026-12-01', serialize($exception));
+    }
+
     public function test_it_keeps_the_rest_of_the_request_intact(): void
     {
         $guzzle = new GuzzleConnectException('cURL error 28: timed out', $this->outboundRequest());

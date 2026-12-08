@@ -147,14 +147,60 @@ Captured in test on 2026-11-09 (API 0.31).
 | --- | --- |
 | `status()`, `find()`, `charges()`, `forExternalId()` | Yes — reads |
 | `POST payments/link` | **No** — no idempotency; a retry can create a second live link |
-| `refund()`, `cancel()` | Yes, with the *same* `modificationReference` |
-| `subscriptions()->charge()` | **No** — no idempotency key exists |
+| `refund()` | **Not proven.** Per the spec, only with the *same* `idempotencyKey`; without one, every call is a new refund |
+| `cancel()` | **Unknown** — not confirmed to deduplicate. Read `status()` and check the cancel fields before a retry |
+| `subscriptions()->charge()` | **No** — the idempotency key is not proven (see below) |
 | `create()` a subscription | **No** |
 
-API 0.31 documents an `Idempotency-Key` header. **Do not rely on it.** In
-test on 2026-11-09 a repeated key created a second row, moved
+`subscriptions()->charge()` and `payments()->refund()` take an optional
+`idempotencyKey:` and send it as the `Idempotency-Key` header. The SDK never
+sends the header by itself. It refuses a key that is empty, holds a space or a
+control character, or is longer than 128 characters (the spec's limit). It
+refuses before it sends anything.
+
+```php
+Plorea::subscriptions()->charge($id, amount: Amount::nok(4900), idempotencyKey: "{$id}:2026-11");
+Plorea::payments()->refund($reference, "{$reference}-refund-1", idempotencyKey: "{$reference}-refund-1");
+```
+
+Use one key per operation you intend. For the period's own charge that can be
+`"{$subscriptionId}:{$periodStart}"`. A second, separate charge in the same
+period (an extra seat) needs its own key, or the intended behaviour returns the
+first charge's answer for it. Store the key with the operation, and keep it for
+every retry of that operation.
+
+**Do not rely on the key yet.** The OpenAPI spec (0.36.0 and later) and Plorea
+(e-mail of 2026-12-01) describe this behaviour:
+
+- **Charge.** A repeat with the same key and amount returns the first answer
+  with `replayed: true` and charges nothing. The same key with another amount
+  or currency gives `409` "Idempotency-Key reused with different parameters".
+  A repeat while the first call still runs gives `409` "A charge with this
+  Idempotency-Key is still in flight". Both `409`s carry `chargeId`, and
+  neither charges. A replayed decline keeps its `refusalReason`. Without a
+  key, the subscription's period is the key, so a manual charge and the
+  scheduler's run for the same period are one charge.
+- **Without a key, the amount is part of the default key** (stated by Plorea,
+  2026-11-17). Two charges with different amounts in one period are two
+  charges. With your own key, another amount gives the `409` above and charges
+  nothing. Do not record a `409` as money collected.
+- **Refund.** The key is scoped to the payment refunded. Without a key, every
+  call is a new refund, so a double click refunds twice.
+- A key is namespaced per tenant.
+
+In test on 2026-11-09 a repeated key created a second row, moved
 `nextChargeAt`, and a reused key with a different amount was booked as
-authorised. The SDK does not send the header.
+authorised. **Nobody has captured the described behaviour since.** Until a
+capture exists, treat the key as if it did nothing:
+
+- Keep `PLOREA_RETRY_TIMES` at 0 or 1 for the client that sends a charge or a
+  refund. A value of 2 or more sends a keyed request again after a timeout or
+  a 5xx, before your code can look.
+- After a timeout, read `charges()` (or `status()` for a refund) before you
+  send again, with or without a key.
+
+A transport error redacts the key from the wrapped request, like the API key.
+Laravel's own `RequestSending` event still carries both headers.
 
 For payment links, use `firstOrCreate()` rather than retrying. For anything
 else non-idempotent, fail and reconcile by reading state back.
