@@ -64,6 +64,7 @@ works, and a refund on an `authorised` payment stays a refund (verified
 | `needingAttention(string $externalId, ?string $tenantId = null, int $graceMinutes = 60)` | `Collection<Data\Subscription>` |
 | `charge(string $subscriptionId, ?Amount $amount = null, ?string $reason = null, ?float $vatRate = null, ?int $vatAmount = null, ?string $idempotencyKey = null, bool $allowEarlyCharge = false)` | `Data\SubscriptionCharge` |
 | `charges(string $subscriptionId)` | `Collection<Data\SubscriptionCharge>` |
+| `settleCharge(string $subscriptionId, string $chargeId, string $paymentReference)` | `array<string, mixed>` — Plorea's answer as sent; a refused settle (`409`) is a plain `RequestException` |
 | `cancel(string $subscriptionId, ?string $reason = null)` | `Data\SubscriptionCancellation` |
 | `reactivate(string $subscriptionId)` | `Data\Subscription` |
 

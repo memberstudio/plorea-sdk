@@ -117,6 +117,17 @@ the list as open.
 | `subscription.charge_succeeded` | `SubscriptionChargeSucceeded` | Yes |
 | `subscription.charge_failed` | `SubscriptionChargeFailed` | Yes — sent (live events, at the test URL) |
 | `subscription.trial_will_end` | `WebhookReceived` only | No — API 0.31 spec, opt-in per tenant |
+| `subscription.charge_skipped` | `WebhookReceived` only | No — a period settled without a charge (0 kr). Opt-in per environment; on for MemberFlow in TEST and production since 2026-12-02 |
+| `subscription.payment_failed` | `WebhookReceived` only | No — the retries are used up. Opt-in per environment; on for MemberFlow in TEST and production since 2026-12-02 |
+| `subscription.charge_blocked` | `WebhookReceived` only | No — the charge cannot run for a technical reason and is not tried again. Not a card refusal: no dunning. Opt-in per environment; on for MemberFlow in TEST and production since 2026-12-02 |
+
+The last three are sent only after you ask Plorea, per environment (stated
+2026-11-19 and 2026-11-30; switched on for MemberFlow in TEST and production
+on 2026-12-02). `subscription.amount_changed` will fire only on a real change,
+with `reason` like `49900 -> 59900` (stated 2026-12-02, rollout date open). `subscription.payment_failed` carries
+`subscriptionId`, `customerId`, `externalId`, `amount`, `status`, `attempts`,
+`maxRetries`, `failureReason` and `lastPaymentReference` (stated 2026-11-19).
+Build so your app works without them: poll `charges()` and `needingAttention()`.
 
 Every `payment.*` type raises `PaymentStatusUpdated`. Do not branch on the type
 alone: read the status from the API.

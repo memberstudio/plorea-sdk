@@ -596,4 +596,21 @@ class SubscriptionResourceTest extends TestCase
         Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/cancel')
             && $request->data() === ['reason' => 'customer_requested', 'platform' => 'memberflow']);
     }
+
+    public function test_it_settles_a_failed_charge_with_a_payment_made_elsewhere(): void
+    {
+        Http::fake([
+            'payments.plorea.no/subscriptions/sub_1/charges/chg_9/settle' => Http::response([
+                'chargeId' => 'chg_9', 'status' => 'failed', 'settledBy' => 'link-42', 'idempotent' => true,
+            ]),
+        ]);
+
+        $settled = Plorea::subscriptions()->settleCharge('sub_1', 'chg_9', 'link-42');
+
+        $sent = Http::recorded()[0][0];
+        $this->assertSame('POST', $sent->method());
+        $this->assertSame(['paymentId' => 'link-42'], array_intersect_key($sent->data(), ['paymentId' => true]));
+        $this->assertFalse($sent->hasHeader('Idempotency-Key'));
+        $this->assertTrue($settled['idempotent']);
+    }
 }
