@@ -2,7 +2,7 @@
 
 All notable changes to `memberflow/plorea` will be documented in this file.
 
-## Unreleased
+## v0.8.0 - 2026-12-07
 
 ### Added
 
@@ -16,6 +16,18 @@ All notable changes to `memberflow/plorea` will be documented in this file.
   ASCII characters without spaces (the spec's limit is 128). Otherwise they
   throw `InvalidArgumentException`.
 - `RecordedRequest::$headers` and `header()`, so a test can assert the key.
+- `subscriptions()->settleCharge($subscriptionId, $chargeId, $paymentReference)`:
+  `POST subscriptions/{id}/charges/{chargeId}/settle` with `paymentId`, for a
+  failed charge the customer paid elsewhere (OpenAPI 0.32.0, unobserved). The
+  response is returned as an array. `Plorea::fake()` answers the route.
+- Docs: the 2026-11-30 contract on 0 kr periods (`skipped_zero`, and the
+  `pending` bug until Plorea's fix), which period a manual charge pays, the
+  charge lock's scope, the three opt-in subscription webhooks, and
+  "Authentication required".
+- Docs: Plorea's answers of 2026-12-02 and 2026-12-04 — `reactivate()` does
+  not apply to `payment_failed` (recover with `settleCharge()` or PATCH), a manual charge on a failed period answers the first
+  `402`, the early-charge `409` is on in TEST only, the three opt-in events are on, and the
+  `failurePolicy`/`periodOverrides`/no-show proposals, marked as not built.
 
 ### Changed
 

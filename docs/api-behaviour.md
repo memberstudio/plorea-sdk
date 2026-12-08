@@ -227,6 +227,62 @@ holder-name refusal trick is unavailable. The always-blocked test card works.
 above; the second (status psp = the payment that took money) is the one this
 case needs.
 
+### 📋 Recovery, early charges and proposals — 2026-12-02 to 2026-12-04
+
+Stated by Plorea, not observed by this SDK. **Current contract:**
+
+- `subscription.charge_skipped`, `payment_failed` and `charge_blocked` are on
+  for MemberFlow in TEST and production (2026-12-02).
+- The early-charge `409 The period has not begun` (`allowEarlyCharge: true`
+  as the exception) is on in TEST only (2026-12-02). Send it with
+  `charge(..., allowEarlyCharge: true)`.
+- `reactivate()` does not apply to `payment_failed` (400). Ways back: `settleCharge()`, or `PATCH` with a new card,
+  `status: active` and a future `nextChargeAt` (still 400 for MemberFlow).
+  `nextChargeAt` is removed after `payment_failed`.
+- A manual charge on a failed period answers the first `402` and does not
+  send the card again.
+- A 0 kr row has a `reference` and no `pspReference`. Whether the `pending`
+  fix is out is not confirmed.
+- No per-period amount, and no one-off charge on a saved card.
+- Adyen sends the network transaction ID for app-registered cards and for
+  cards imported from Stripe.
+
+**Proposals, not built — do not send them:** `failurePolicy:
+{onFinalFailure: "continue"}` with `paidUntil`/`outstanding` and two new
+events; `periodOverrides` `{periodStart, amount, chargeAt?, reason}`;
+`POST /v1/payment-methods/{id}/charge` for a no-show fee (required
+`Idempotency-Key`, code 38 → `409`); weekly retries of outstanding periods; a
+per-card cap of 10 declines per 30 days. Current, not a proposal: cards
+migrated from another provider are never used for one-off charges.
+
+### ✅📋 0 kr periods, manual charges and SCA — 2026-11-30
+
+Measured in test on 2026-11-30, then answered by Plorea the same day:
+
+- ✅ `PATCH` with amount 0 on a `trialing` subscription answered `200`. On the
+  charge date the card was not charged, the subscription went `active`, and
+  `nextChargeAt` moved one interval.
+- ✅ The scheduler's 0 kr row read `pending` with reason `zero_amount`, a
+  `reference` and no `pspReference`, still `pending` after 24 minutes.
+  📋 Plorea: a bug; the final status is `skipped_zero`, fixed after the
+  1 December 2026 draws. A 0 kr period settled by a manual charge already
+  reads `skipped_zero`. Recognise one by amount 0 and no `pspReference`;
+  never read `reason`.
+- ✅ A manual charge right after a 0 kr period was accepted and charged the
+  card. 📋 Plorea: by design. It paid the **next** period in advance. With
+  your own `Idempotency-Key` per period a repeat answers the first result.
+- ✅ No `409 A charge is in flight` was seen with a write every ten seconds
+  around the charge. 📋 Plorea: the lock is held under a second, and covers
+  `PATCH` of amount, `nextChargeAt` and pausing only.
+- 📋 `subscription.charge_skipped`, `subscription.payment_failed` and
+  `subscription.charge_blocked` are off until asked for, per environment.
+- 📋 SCA: a new subscription on a saved card is charged today as
+  merchant-initiated, with no new authentication. Plorea's advice is a
+  customer-present 3-D Secure payment for the first period, and a subscription
+  that starts charging from the next period, `recurringType` "Subscription".
+  Recovery after "Authentication required": a 3-D Secure payment, then
+  `POST /subscriptions/{id}/charges/{chargeId}/settle` with `paymentId`.
+
 ### 📋 What Plorea said on 2026-11-17, not yet observed
 
 - **A varying amount on a fixed schedule is `Subscription`**, not
@@ -797,7 +853,9 @@ Plorea** as a fixed policy (❓ open).
 **📋 Stated by Plorea (9 October):** a retry charges the amount the subscription
 holds when the retry runs.
 
-**No verified API route takes `payment_failed` back to billing.**
+**No verified API route takes `payment_failed` back to billing.** Superseded
+in part by Plorea's statement of 2026-12-04: see "Recovery, early charges and
+proposals" above. The record below is unchanged.
 
 - `PATCH` with `status: active`: 400 "Cannot change status from
   payment_failed to active" (production, 12–17 October 2026).

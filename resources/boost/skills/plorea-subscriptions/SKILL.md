@@ -199,8 +199,11 @@ retry, so it is not overdue. Do not branch on a failure reason. No verified API
 route takes `payment_failed` back to billing: PATCH `status: active` answers 400
 "Cannot change status from payment_failed to active" (production, 2026-10-17).
 Spec 0.32.0 documents that PATCH with `nextChargeAt` as a revive, and
-`POST /subscriptions/{id}/charges/{chargeId}/settle`; both are unobserved, so
-do not build on them. `cancel()` works (status
+`POST /subscriptions/{id}/charges/{chargeId}/settle`
+(`settleCharge($subscriptionId, $chargeId, $paymentReference)`, returns the raw
+array). Plorea stated on 2026-12-04 that these are the two ways back
+(`reactivate()` is canceled-only); both are unobserved by this SDK, so read the
+subscription back after either. `cancel()` works (status
 `canceled`, `accessEndsAt` null if never charged); then create a new
 subscription on the same payment method (see "Moving the billing day"). Other
 ways out are untested: PATCH `amount` + `nextChargeAt`,

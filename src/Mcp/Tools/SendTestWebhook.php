@@ -428,6 +428,7 @@ class SendTestWebhook extends Tool
 
         (function () use ($abstracts): void {
             foreach ($abstracts as $abstract) {
+                // @phpstan-ignore property.notFound ($this is the concrete Container: the closure is bound with call())
                 unset($this->instances[$abstract]);
             }
         })->call($this->app);
