@@ -14,6 +14,7 @@ use MemberFlow\Plorea\Data\SubscriptionCancellation;
 use MemberFlow\Plorea\Data\SubscriptionCharge;
 use MemberFlow\Plorea\Enums\RecurringType;
 use MemberFlow\Plorea\Exceptions\ChargeFailedException;
+use MemberFlow\Plorea\Http\IdempotencyKey;
 use MemberFlow\Plorea\Pending\PendingSubscription;
 use MemberFlow\Plorea\Pending\PendingSubscriptionUpdate;
 
@@ -202,16 +203,21 @@ class SubscriptionResource extends Resource
      *
      * VAT falls back to the subscription's values when omitted.
      *
-     * $idempotencyKey is sent as the Idempotency-Key header, one key per
-     * intended charge. It did NOT work in test on 2026-11-09; until a new
-     * capture proves it, it is no reason to retry, and configured retries
-     * still resend the charge. Read charges() first.
+     * $idempotencyKey is sent as the Idempotency-Key header: one key per
+     * intended charge, stable across retries of that charge. Per the OpenAPI
+     * spec (0.36.0 and later), a repeat with the same key and amount answers
+     * the first call's result with `replayed: true` and charges nothing; the
+     * same key with another amount or currency answers 409. Without a key,
+     * the subscription's period is the key. The key did NOT work in test on
+     * 2026-11-09, and the replay and the 409 are not captured since. Until a
+     * capture proves them, a key is no reason to retry, and configured
+     * retries still resend the charge. Read charges() first.
      *
      * $allowEarlyCharge sends allowEarlyCharge: true, for a charge before the
      * period starts (Plorea's announced 409 block; not captured yet).
      *
      * @throws ChargeFailedException When the charge is declined.
-     * @throws InvalidArgumentException When the key is empty, over 255 bytes or not printable ASCII.
+     * @throws InvalidArgumentException When the key is empty, over 128 characters or not printable ASCII.
      */
     public function charge(
         string $subscriptionId,
@@ -222,10 +228,6 @@ class SubscriptionResource extends Resource
         ?string $idempotencyKey = null,
         bool $allowEarlyCharge = false,
     ): SubscriptionCharge {
-        if ($idempotencyKey !== null && preg_match('/\A[\x21-\x7E]{1,255}\z/', $idempotencyKey) !== 1) {
-            throw new InvalidArgumentException('An Idempotency-Key is 1 to 255 printable ASCII characters without spaces.');
-        }
-
         return SubscriptionCharge::fromArray($this->client->post(
             'subscriptions/'.rawurlencode($subscriptionId).'/charge',
             $this->withoutNulls([
@@ -235,7 +237,7 @@ class SubscriptionResource extends Resource
                 'vatAmount' => $vatAmount,
                 'allowEarlyCharge' => $allowEarlyCharge ? true : null,
             ]),
-            $idempotencyKey === null ? [] : ['Idempotency-Key' => $idempotencyKey],
+            IdempotencyKey::headers($idempotencyKey),
         ));
     }
 

@@ -464,7 +464,7 @@ class SubscriptionResourceTest extends TestCase
             'space' => ['sub 1'],
             'line break' => ["sub_1\r\nX-Injected: 1"],
             'non-ASCII' => ['sub_1:æ'],
-            '256 characters' => [str_repeat('a', 256)],
+            '129 characters' => [str_repeat('a', 129)],
         ];
     }
 
